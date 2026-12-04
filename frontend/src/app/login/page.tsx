@@ -63,7 +63,7 @@ export default function LoginPage() {
   return (
     <div className="grid min-h-screen lg:grid-cols-[1fr_1.1fr]">
       <aside className="relative hidden overflow-hidden bg-brand-600 lg:block">
-        <Image src="/login-hero.webp" alt={t("login.heroAlt")} fill priority sizes="55vw" className="object-cover object-[50%_6%]" />
+        <Image src="/login-hero-2.webp" alt={t("login.heroAlt")} fill priority sizes="55vw" className="object-cover object-[50%_6%]" />
       </aside>
 
       <main className="flex flex-col justify-center px-6 py-10 sm:px-16">
