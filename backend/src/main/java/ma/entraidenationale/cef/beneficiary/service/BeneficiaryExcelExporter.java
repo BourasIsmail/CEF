@@ -76,11 +76,11 @@ class BeneficiaryExcelExporter {
             case "F" -> ar ? "أنثى" : "Femme";
             case "MIGRANT" -> ar ? "مهاجر" : "Migrant";
             case "DISABLED" -> ar ? "شخص في وضعية إعاقة" : "Personne en situation de handicap";
-            case "OTHER" -> ar ? "فئة أخرى" : "Autre catégorie";
-            case "REMAINING" -> ar ? "باقي المستفيدين" : "Autres bénéficiaires";
+            case "OTHER" -> ar ? "النساء في وضعية هشة" : "Femmes en situation de précarité";
+            case "REMAINING" -> ar ? "باقي الفئات" : "Autres catégories";
             case "ENROLLED" -> ar ? "مسجل" : "Inscrit";
             case "DEPARTED" -> ar ? "مغادر" : "Parti";
-            case "GRADUATED" -> ar ? "خريج" : "Diplômé";
+            case "GRADUATED" -> ar ? "ناجح" : "Admis";
             case "FAILED" -> ar ? "راسب" : "Échoué";
             case "ABSENT" -> ar ? "غائب" : "Absent";
             default -> code;

@@ -44,11 +44,11 @@ export function RequestForm({ request }: { request?: RequestDetail }) {
 
   const types = useQuery({
     queryKey: ["requests", "document-types"], enabled: !request,
-    queryFn: () => api<{ code: string; position: number }[]>("/filiere-requests/document-types"),
+    queryFn: () => api<{ code: string; position: number; files?: number }[]>("/filiere-requests/document-types"),
   });
-  const slots = request?.documents ?? (types.data ?? []).map((x) => ({ typeCode: x.code, position: x.position, document: undefined }));
+  const slots = request?.documents ?? (types.data ?? []).flatMap((x) => Array.from({ length: x.files ?? 1 }, (_, i) => ({ typeCode: x.code, position: x.position, slot: i + 1, slots: x.files ?? 1, document: undefined })));
   const uploaded = slots.filter((d) => d.document).length;
-  const total = request?.documents.length ?? 8;
+  const total = request?.documents.length ?? 9;
   const canSubmit = !!request && uploaded === total;
 
   const save = useMutation({

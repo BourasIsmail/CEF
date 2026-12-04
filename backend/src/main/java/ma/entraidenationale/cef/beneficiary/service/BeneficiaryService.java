@@ -203,7 +203,7 @@ public class BeneficiaryService {
         b.setMigrationOtherText(requireTextWhenOther(req.migrationStatus() == MigrationStatus.OTHER,
                 req.migrationOtherText(), "beneficiary.migration_text_required", "Précisez la situation de migration"));
         b.setOriginCountry(req.migrationStatus() == null ? null : blankToNull(req.originCountry()));
-        b.setOtherSocialSituationText(blankToNull(req.otherSocialSituation()));
+        b.setVulnerableWoman(Boolean.TRUE.equals(req.vulnerableWoman()));
     }
 
     /** Précision obligatoire quand la valeur choisie est « autre » ; effacée sinon. */
@@ -227,7 +227,7 @@ public class BeneficiaryService {
                 b.getEducationLevel(), b.getFamilyStatus(), b.getFamilyStatusOtherText(), b.getAdditionalInfo(),
                 b.isVulnerable(), b.getDisabilityType(), b.getDisabilityOtherText(),
                 b.getMigrationStatus(), b.getMigrationOtherText(), b.getOriginCountry(),
-                b.getOtherSocialSituationText(), b.statCategory(),
+                b.isVulnerableWoman(), b.statCategory(),
                 enrollments.viewsOf(b.getId()),
                 b.getCreatedAt(), b.getUpdatedAt(), b.getCreatedBy(), b.getUpdatedBy());
     }
@@ -256,7 +256,7 @@ public class BeneficiaryService {
         m.put("migrationStatus", b.getMigrationStatus() == null ? null : b.getMigrationStatus().name());
         m.put("migrationOtherText", b.getMigrationOtherText());
         m.put("originCountry", b.getOriginCountry());
-        m.put("otherSocialSituation", b.getOtherSocialSituationText());
+        m.put("vulnerableWoman", b.isVulnerableWoman());
         m.put("additionalInfo", b.getAdditionalInfo());
         return m;
     }

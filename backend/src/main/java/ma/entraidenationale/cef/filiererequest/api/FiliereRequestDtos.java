@@ -62,7 +62,7 @@ public final class FiliereRequestDtos {
     }
 
     /** Une des 8 pièces attendues, avec le fichier déposé s'il y en a un. */
-    public record DocumentSlot(String typeCode, String typeNameAr, int position, boolean mandatory, DocumentView document) {
+    public record DocumentSlot(String typeCode, String typeNameAr, int position, int slot, int slots, boolean mandatory, DocumentView document) {
     }
 
     public record HistoryEntry(RequestStatus fromStatus, RequestStatus toStatus, String actor, String comment, Instant occurredAt) {
@@ -82,7 +82,7 @@ public final class FiliereRequestDtos {
             Instant createdAt, Instant updatedAt) {
     }
 
-    public record DocumentType(String code, String nameAr, int position, boolean mandatory) {
+    public record DocumentType(String code, String nameAr, int position, boolean mandatory, int files) {
     }
 
     /** Nombre de demandes par statut, dans le périmètre de l'utilisateur. */

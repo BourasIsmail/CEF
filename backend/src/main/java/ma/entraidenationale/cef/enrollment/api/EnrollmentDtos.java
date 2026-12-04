@@ -5,7 +5,6 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 
-import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
@@ -13,7 +12,6 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import ma.entraidenationale.cef.enrollment.domain.EnrollmentStatus;
 import ma.entraidenationale.cef.enrollment.domain.ExamResult;
-import ma.entraidenationale.cef.enrollment.domain.ExamStatus;
 import ma.entraidenationale.cef.enrollment.domain.SessionType;
 
 /** Contrats d'API : inscriptions, examens (bulletin), diplôme. */
@@ -38,24 +36,18 @@ public final class EnrollmentDtos {
             @NotBlank @Size(max = 500) String reason) {
     }
 
-    public record GradeInput(
-            @NotNull Long moduleId,
-            @NotNull ExamStatus status,
-            @DecimalMin("0") @DecimalMax("20") BigDecimal grade) {
-    }
-
     /**
-     * Saisie d'une session (remplace la saisie précédente). Les moyennes, l'issue et la mention sont calculées
-     * par le serveur. {@code passThreshold} vide = 10.
+     * Saisie d'une session (remplace la saisie précédente) : les trois moyennes sont SAISIES (0–20), sans calcul.
+     * {@code absent} efface les moyennes. Résultat : réussite si la moyenne générale atteint {@code passThreshold}
+     * (10 par défaut).
      */
     public record SessionRequest(
             @Size(max = 30) String examNumber,
-            @NotNull ExamStatus finalExamStatus,
+            boolean absent,
+            @DecimalMin("0") @DecimalMax("20") BigDecimal modulesAverage,
             @DecimalMin("0") @DecimalMax("20") BigDecimal finalExamGrade,
-            @DecimalMin("0") @DecimalMax("20") BigDecimal passThreshold,
-            Boolean exceptionalPass,
-            @Size(max = 500) String exceptionalPassReason,
-            List<@Valid GradeInput> grades) {
+            @DecimalMin("0") @DecimalMax("20") BigDecimal overallAverage,
+            @DecimalMin("0") @DecimalMax("20") BigDecimal passThreshold) {
     }
 
     public record DiplomaRequest(
@@ -82,28 +74,19 @@ public final class EnrollmentDtos {
             Instant createdAt, Instant updatedAt) {
     }
 
-    public record ModuleInfo(Long id, String nameAr, String nameFr, BigDecimal coefficient, int durationHours, int position) {
-    }
-
-    /** Note d'un module dans une session ({@code status} NOT_TAKEN et {@code grade} null si rien n'est saisi). */
-    public record GradeView(Long moduleId, String nameAr, BigDecimal coefficient, ExamStatus status, BigDecimal grade) {
-    }
-
     public record SessionView(
-            SessionType type, String examNumber,
-            List<GradeView> grades, ExamStatus finalExamStatus, BigDecimal finalExamGrade,
-            BigDecimal modulesAverage, BigDecimal overallAverage, BigDecimal passThreshold,
-            boolean exceptionalPass, String exceptionalPassReason, String exceptionalPassBy,
+            SessionType type, String examNumber, boolean absent,
+            BigDecimal modulesAverage, BigDecimal finalExamGrade, BigDecimal overallAverage, BigDecimal passThreshold,
             ExamResult result, Boolean passed, String mention, Instant updatedAt, String updatedBy) {
     }
 
-    /** بيان النقط : toutes les sessions d'une inscription, avec les modules de la filière. */
+    /** بيان النقط : toutes les sessions d'une inscription. */
     public record Bulletin(
             Long enrollmentId, Long beneficiaryId, String beneficiaryNameAr, String beneficiaryNameFr,
             String registrationNumber, String seasonLabel, String centerNameAr, String centerNameFr,
             String filiereNameAr, String filiereNameFr,
             EnrollmentStatus status, LocalDate examDate,
-            List<ModuleInfo> modules, List<SessionView> sessions,
+            List<SessionView> sessions,
             /** Le rattrapage peut être saisi : session normale échouée ou absente, inscription non clôturée. */
             boolean makeupAllowed, DiplomaView diploma) {
     }

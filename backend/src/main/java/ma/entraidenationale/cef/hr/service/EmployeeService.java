@@ -210,42 +210,20 @@ public class EmployeeService {
         }
         requireSeason(req.seasonId());
         requireFiliereAtCenter(e, req.filiereId());
-        if (req.moduleId() != null) {
-            Integer inFiliere = jdbc.queryForObject("SELECT COUNT(*) FROM module WHERE id = :m AND filiere_id = :f",
-                    new MapSqlParameterSource("m", req.moduleId()).addValue("f", req.filiereId()), Integer.class);
-            if (inFiliere == 0) {
-                throw new BusinessRuleException("teaching.module_not_in_filiere", "Ce module n'appartient pas à la filière");
-            }
-        }
         MapSqlParameterSource p = new MapSqlParameterSource("emp", id).addValue("season", req.seasonId())
-                .addValue("filiere", req.filiereId()).addValue("module", req.moduleId());
-        boolean wholeExists = count("""
+                .addValue("filiere", req.filiereId());
+        if (count("""
                 SELECT COUNT(*) FROM employee_teaching
-                WHERE employee_id = :emp AND season_id = :season AND filiere_id = :filiere AND module_id IS NULL""", p) > 0;
-        boolean modulesExist = count("""
-                SELECT COUNT(*) FROM employee_teaching
-                WHERE employee_id = :emp AND season_id = :season AND filiere_id = :filiere AND module_id IS NOT NULL""", p) > 0;
-        if (wholeExists) {
-            throw new ConflictException("teaching.already_assigned", "L'agent enseigne déjà toute cette filière pour cette saison");
-        }
-        if (req.moduleId() == null && modulesExist) {
-            throw new ConflictException("teaching.modules_exist",
-                    "L'agent enseigne déjà des modules de cette filière : retirez-les avant d'affecter toute la filière");
-        }
-        if (req.moduleId() != null && count("""
-                SELECT COUNT(*) FROM employee_teaching
-                WHERE employee_id = :emp AND season_id = :season AND filiere_id = :filiere AND module_id = :module""", p) > 0) {
-            throw new ConflictException("teaching.already_assigned", "Ce module est déjà affecté à l'agent pour cette saison");
+                WHERE employee_id = :emp AND season_id = :season AND filiere_id = :filiere""", p) > 0) {
+            throw new ConflictException("teaching.already_assigned", "L'agent enseigne déjà cette filière pour cette saison");
         }
         GeneratedKeyHolder keys = new GeneratedKeyHolder();
-        jdbc.update("INSERT INTO employee_teaching (employee_id, season_id, filiere_id, module_id) VALUES (:emp, :season, :filiere, :module)",
-                p, keys);
+        jdbc.update("INSERT INTO employee_teaching (employee_id, season_id, filiere_id) VALUES (:emp, :season, :filiere)", p, keys);
         long teachingId = keys.getKey().longValue();
         TeachingView view = teachingOf(teachingId);
         Map<String, Object> snap = new LinkedHashMap<>();
         snap.put("season", view.seasonLabel());
         snap.put("filiere", view.filiereNameAr());
-        snap.put("module", view.moduleNameAr());
         audit.created(TEACHING, teachingId, AUDIT_TYPE, id, snap);
         return view;
     }
@@ -259,7 +237,6 @@ public class EmployeeService {
         Map<String, Object> snap = new LinkedHashMap<>();
         snap.put("season", view.seasonLabel());
         snap.put("filiere", view.filiereNameAr());
-        snap.put("module", view.moduleNameAr());
         audit.deleted(TEACHING, teachingId, AUDIT_TYPE, id, snap);
     }
 
@@ -404,12 +381,9 @@ public class EmployeeService {
 
     // ------------------------------------------------------------------ règles de la fiche
 
-    /** Coordonnateur : jamais de centre ; administratif : facultatif ; les autres : un centre est obligatoire. */
+    /** Administratif : centre facultatif ; les autres : un centre est obligatoire. */
     private static void checkCenterRule(EmployeeType type, Center center) {
-        if (type == EmployeeType.PEDAGOGICAL_COORDINATOR && center != null) {
-            throw new BusinessRuleException("employee.coordinator_no_center", "Le coordonnateur pédagogique relève de la direction provinciale : pas de centre");
-        }
-        if (center == null && type != EmployeeType.PEDAGOGICAL_COORDINATOR && type != EmployeeType.ADMINISTRATIVE) {
+        if (center == null && type != EmployeeType.ADMINISTRATIVE) {
             throw new BusinessRuleException("employee.center_required", "Le centre est obligatoire pour cette صفة");
         }
     }
@@ -512,15 +486,13 @@ public class EmployeeService {
     }
 
     private static final String TEACHING_SELECT = """
-            SELECT t.id, t.employee_id, t.season_id, s.label AS season_label, t.filiere_id, f.name_ar AS filiere_name,
-                   t.module_id, m.name_ar AS module_name
+            SELECT t.id, t.employee_id, t.season_id, s.label AS season_label, t.filiere_id, f.name_ar AS filiere_name
             FROM employee_teaching t
             JOIN training_season s ON s.id = t.season_id
-            JOIN filiere f ON f.id = t.filiere_id
-            LEFT JOIN module m ON m.id = t.module_id""";
+            JOIN filiere f ON f.id = t.filiere_id""";
 
     private List<TeachingView> teachingsOf(Long employeeId) {
-        return jdbc.query(TEACHING_SELECT + " WHERE t.employee_id = :id ORDER BY s.start_date DESC, f.name_ar, m.position",
+        return jdbc.query(TEACHING_SELECT + " WHERE t.employee_id = :id ORDER BY s.start_date DESC, f.name_ar",
                 new MapSqlParameterSource("id", employeeId), EmployeeService::teachingRow);
     }
 
@@ -531,7 +503,7 @@ public class EmployeeService {
 
     private static TeachingView teachingRow(ResultSet rs, int i) throws SQLException {
         return new TeachingView(rs.getLong("id"), rs.getLong("season_id"), rs.getString("season_label"),
-                rs.getLong("filiere_id"), rs.getString("filiere_name"), (Long) rs.getObject("module_id"), rs.getString("module_name"));
+                rs.getLong("filiere_id"), rs.getString("filiere_name"));
     }
 
     private static final String CONTRACT_SELECT = """

@@ -1,36 +1,32 @@
 import { describe, expect, it } from "vitest";
-import { previewAverages } from "./exam-session-modal";
+import { mentionLevel, previewSession } from "./exam-session-modal";
 
-const modules = [{ id: 1, coefficient: 4 }, { id: 2, coefficient: 3 }, { id: 3, coefficient: 1 }];
+const base = { absent: false, modulesAverage: "12", finalExamGrade: "14", overallAverage: "13", passThreshold: "10" };
 
-describe("previewAverages", () => {
-  it("calcule la moyenne pondérée puis la moyenne générale (modules + final) / 2", () => {
-    const grades = [
-      { moduleId: 1, status: "TAKEN" as const, grade: "12" },
-      { moduleId: 2, status: "TAKEN" as const, grade: "14" },
-      { moduleId: 3, status: "TAKEN" as const, grade: "8" },
-    ];
-    const r = previewAverages(modules, grades, "16", "TAKEN");
-    expect(r.modules).toBeCloseTo((12 * 4 + 14 * 3 + 8) / 8, 10);
-    expect(r.overall).toBeCloseTo(((12 * 4 + 14 * 3 + 8) / 8 + 16) / 2, 10);
-    expect(r.absent).toBe(false);
+describe("previewSession", () => {
+  it("réussite avec mention quand les 3 moyennes sont saisies et cohérentes", () => {
+    const r = previewSession(base);
+    expect(r.result).toBe("PASSED");
+    expect(r.mention).toBe(2);
+    expect(r.inconsistent).toBe(false);
   });
 
-  it("reste vide tant qu'une note manque et signale l'absence", () => {
-    const grades = [
-      { moduleId: 1, status: "TAKEN" as const, grade: "12" },
-      { moduleId: 2, status: "ABSENT" as const, grade: "" },
-      { moduleId: 3, status: "TAKEN" as const, grade: "8" },
-    ];
-    const r = previewAverages(modules, grades, "16", "TAKEN");
-    expect(r.modules).toBeUndefined();
-    expect(r.absent).toBe(true);
+  it("échec sous le seuil, sans mention", () => {
+    const r = previewSession({ ...base, modulesAverage: "8", finalExamGrade: "9", overallAverage: "8.5" });
+    expect(r.result).toBe("FAILED");
+    expect(r.mention).toBe(0);
   });
 
-  it("sans note finale, seule la moyenne des modules est affichée", () => {
-    const grades = modules.map((m) => ({ moduleId: m.id, status: "TAKEN" as const, grade: "10" }));
-    const r = previewAverages(modules, grades, "", "TAKEN");
-    expect(r.modules).toBe(10);
-    expect(r.overall).toBeUndefined();
+  it("absent l'emporte ; moyenne manquante = incomplet", () => {
+    expect(previewSession({ ...base, absent: true }).result).toBe("ABSENT");
+    expect(previewSession({ ...base, overallAverage: "" }).result).toBe("INCOMPLETE");
+  });
+
+  it("signale une moyenne générale différente de (modules + final) / 2", () => {
+    expect(previewSession({ ...base, overallAverage: "15" }).inconsistent).toBe(true);
+  });
+
+  it("échelle des mentions", () => {
+    expect([9.99, 10, 12, 14, 16].map(mentionLevel)).toEqual([0, 1, 2, 3, 4]);
   });
 });

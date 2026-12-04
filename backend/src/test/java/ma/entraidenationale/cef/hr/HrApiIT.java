@@ -126,11 +126,6 @@ class HrApiIT extends AbstractApiIT {
     void centerRuleDependsOnEmployeeType() throws Exception {
         create(provincial("0601"), body(null, "")).andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.code").value("employee.center_required"));
-        // le coordonnateur n'a pas de centre ; la province est celle du compte provincial
-        create(provincial("0601"), body(null, "").replace("\"PEDAGOGICAL\"", "\"PEDAGOGICAL_COORDINATOR\""))
-                .andExpect(status().isCreated()).andExpect(jsonPath("$.centerId").doesNotExist());
-        create(provincial("0601"), body(centerId("CAS-01"), "").replace("\"PEDAGOGICAL\"", "\"PEDAGOGICAL_COORDINATOR\""))
-                .andExpect(status().isUnprocessableContent()).andExpect(jsonPath("$.code").value("employee.coordinator_no_center"));
         // administratif : centre facultatif ; l'administrateur doit alors indiquer la province
         String admin = body(null, "").replace("\"PEDAGOGICAL\"", "\"ADMINISTRATIVE\"");
         create(admin(), admin).andExpect(status().isUnprocessableContent())
@@ -245,26 +240,16 @@ class HrApiIT extends AbstractApiIT {
     void teachingRules() throws Exception {
         long nadia = employeeId("نادية الشرقاوي"); // CAS-01 : SEW, HAIR, PAST
         long season = seasonId();
-        long pastModule = jdbc.queryForObject("SELECT m.id FROM module m JOIN filiere f ON f.id = m.filiere_id WHERE f.code = 'PAST' LIMIT 1", Long.class);
-        long sewModule = jdbc.queryForObject("SELECT m.id FROM module m JOIN filiere f ON f.id = m.filiere_id WHERE f.code = 'SEW' AND m.position = 5", Long.class);
         RequestPostProcessor who = provincial("0601");
         String url = "/api/employees/" + nadia + "/teachings";
 
         mvc.perform(post(url).with(who).contentType(APPLICATION_JSON)
-                .content("{\"seasonId\": %d, \"filiereId\": %d, \"moduleId\": %d}".formatted(season, filiereId("SEW"), sewModule)))
-                .andExpect(status().isCreated()).andExpect(jsonPath("$.moduleNameAr").exists());
+                .content("{\"seasonId\": %d, \"filiereId\": %d}".formatted(season, filiereId("HAIR"))))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.filiereNameAr").exists());
         // doublon
         mvc.perform(post(url).with(who).contentType(APPLICATION_JSON)
-                .content("{\"seasonId\": %d, \"filiereId\": %d, \"moduleId\": %d}".formatted(season, filiereId("SEW"), sewModule)))
-                .andExpect(status().isConflict());
-        // module d'une autre filière
-        mvc.perform(post(url).with(who).contentType(APPLICATION_JSON)
-                .content("{\"seasonId\": %d, \"filiereId\": %d, \"moduleId\": %d}".formatted(season, filiereId("SEW"), pastModule)))
-                .andExpect(status().isUnprocessableContent()).andExpect(jsonPath("$.code").value("teaching.module_not_in_filiere"));
-        // toute la filière alors que des modules sont déjà affectés
-        mvc.perform(post(url).with(who).contentType(APPLICATION_JSON)
                 .content("{\"seasonId\": %d, \"filiereId\": %d}".formatted(season, filiereId("SEW"))))
-                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("teaching.modules_exist"));
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("teaching.already_assigned"));
         // filière non proposée par le centre (CAS-02 n'a pas PAST)
         long ctr2 = employeeId("كريم بنجلون");
         mvc.perform(post("/api/employees/" + ctr2 + "/teachings").with(who).contentType(APPLICATION_JSON)
@@ -365,7 +350,7 @@ class HrApiIT extends AbstractApiIT {
         mvc.perform(get("/api/employees").param("administrativeStatus", "ASSOCIATION").with(admin())).andExpect(jsonPath("$.totalElements").value(2));
         mvc.perform(get("/api/employees").param("centerId", String.valueOf(centerId("CAS-01"))).with(admin())).andExpect(jsonPath("$.totalElements").value(2));
         mvc.perform(get("/api/employees").param("withoutCenter", "true").with(admin()))
-                .andExpect(jsonPath("$.totalElements").value(1)).andExpect(jsonPath("$.content[0].employeeType").value("PEDAGOGICAL_COORDINATOR"));
+                .andExpect(jsonPath("$.totalElements").value(1)).andExpect(jsonPath("$.content[0].employeeType").value("ADMINISTRATIVE"));
         mvc.perform(get("/api/employees").param("gender", "M").with(admin())).andExpect(jsonPath("$.totalElements").value(2));
         mvc.perform(get("/api/employees").param("search", "M-10517").with(admin()))
                 .andExpect(jsonPath("$.totalElements").value(1)).andExpect(jsonPath("$.content[0].fullNameFr").value("Karim Benjelloun"));
@@ -394,7 +379,7 @@ class HrApiIT extends AbstractApiIT {
         mvc.perform(get("/api/employees/summary").with(admin()))
                 .andExpect(jsonPath("$.total").value(5)).andExpect(jsonPath("$.male").value(2)).andExpect(jsonPath("$.female").value(3))
                 .andExpect(jsonPath("$.byType.PEDAGOGICAL").value(2)).andExpect(jsonPath("$.byType.GUEST_TRAINER").value(1))
-                .andExpect(jsonPath("$.byType.ADMINISTRATIVE").value(0))
+                .andExpect(jsonPath("$.byType.ADMINISTRATIVE").value(1))
                 .andExpect(jsonPath("$.byAdministrativeStatus.ENTRAIDE_NATIONALE").value(3))
                 .andExpect(jsonPath("$.byAdministrativeStatus.ASSOCIATION").value(2))
                 .andExpect(jsonPath("$.matrix.PEDAGOGICAL.ENTRAIDE_NATIONALE").value(1))

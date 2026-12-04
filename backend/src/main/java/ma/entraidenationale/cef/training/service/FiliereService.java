@@ -23,14 +23,11 @@ import ma.entraidenationale.cef.training.api.TrainingDtos.CenterRef;
 import ma.entraidenationale.cef.training.api.TrainingDtos.FiliereDetail;
 import ma.entraidenationale.cef.training.api.TrainingDtos.FiliereRequest;
 import ma.entraidenationale.cef.training.api.TrainingDtos.FiliereSummary;
-import ma.entraidenationale.cef.training.api.TrainingDtos.ModuleView;
 import ma.entraidenationale.cef.training.domain.CenterFiliereRepository;
 import ma.entraidenationale.cef.training.domain.Filiere;
 import ma.entraidenationale.cef.training.domain.FiliereRepository;
 import ma.entraidenationale.cef.training.domain.Program;
 import ma.entraidenationale.cef.training.domain.ProgramRepository;
-import ma.entraidenationale.cef.training.domain.TrainingModule;
-import ma.entraidenationale.cef.training.domain.TrainingModuleRepository;
 
 /**
  * Catalogue des filières (الشعب). Lecture ouverte à tous les profils ; création / modification réservées à
@@ -42,7 +39,6 @@ public class FiliereService {
 
     private final FiliereRepository filieres;
     private final ProgramRepository programs;
-    private final TrainingModuleRepository modules;
     private final CenterFiliereRepository centerFilieres;
     private final CurrentUser currentUser;
     private final NamedParameterJdbcTemplate jdbc;
@@ -70,9 +66,7 @@ public class FiliereService {
                 .map(c -> new CenterRef(c.getId(), c.getCode(), c.getNameAr(), c.getProvincialDirectorate().getId()))
                 .sorted((a, b) -> a.code().compareTo(b.code()))
                 .toList();
-        List<ModuleView> moduleViews = modules.findByFiliereIdOrderByPosition(id).stream()
-                .map(FiliereService::toView).toList();
-        return new FiliereDetail(toSummary(f, totals), moduleViews, centers,
+        return new FiliereDetail(toSummary(f, totals), centers,
                 f.getCreatedAt(), f.getUpdatedAt(), f.getCreatedBy(), f.getUpdatedBy());
     }
 
@@ -123,7 +117,6 @@ public class FiliereService {
             throw new ConflictException("filiere.in_use",
                     "Suppression impossible : la filière est utilisée " + usage + ". Désactivez-la plutôt.");
         }
-        modules.deleteAll(modules.findByFiliereIdOrderByPosition(id));
         filieres.delete(f);
     }
 
@@ -151,31 +144,17 @@ public class FiliereService {
                 .orElseThrow(() -> new BusinessRuleException("filiere.program_unknown", "Programme inconnu"));
     }
 
-    static ModuleView toView(TrainingModule m) {
-        return new ModuleView(m.getId(), m.getNameAr(), m.getNameFr(), m.getCoefficient(), m.getDurationHours(), m.getPosition());
-    }
-
     // ------------------------------------------------------------------ agrégats (SQL)
 
-    private record Totals(Map<Long, int[]> modules, Map<Long, BigDecimal> coefficients, Map<Long, Long> centers) {
+    private record Totals(Map<Long, Long> centers) {
     }
 
-    /** Nombre de modules, volume horaire, somme des coefficients et centres du périmètre, en 2 requêtes. */
+    /** Nombre de centres du périmètre de l'utilisateur, par filière. */
     private Totals loadTotals(List<Long> ids) {
-        Map<Long, int[]> mod = new HashMap<>();
-        Map<Long, BigDecimal> coef = new HashMap<>();
         Map<Long, Long> centers = new HashMap<>();
         if (ids.isEmpty()) {
-            return new Totals(mod, coef, centers);
+            return new Totals(centers);
         }
-        jdbc.query("""
-                SELECT filiere_id, COUNT(*), COALESCE(SUM(duration_hours), 0), COALESCE(SUM(coefficient), 0)
-                FROM module WHERE filiere_id IN (:ids) GROUP BY filiere_id
-                """, new MapSqlParameterSource("ids", ids), rs -> {
-            mod.put(rs.getLong(1), new int[] {rs.getInt(2), rs.getInt(3)});
-            coef.put(rs.getLong(1), rs.getBigDecimal(4));
-        });
-
         MapSqlParameterSource p = new MapSqlParameterSource("ids", ids);
         String scope = ScopeSql.centerPredicate(currentUser.scope(), p, "c", "p");
         jdbc.query("""
@@ -187,14 +166,12 @@ public class FiliereService {
                 rs -> {
                     centers.put(rs.getLong(1), rs.getLong(2));
                 });
-        return new Totals(mod, coef, centers);
+        return new Totals(centers);
     }
 
     private FiliereSummary toSummary(Filiere f, Totals t) {
-        int[] m = t.modules().getOrDefault(f.getId(), new int[] {0, 0});
         return new FiliereSummary(f.getId(), f.getProgram().getId(), f.getProgram().getCode(), f.getCode(),
                 f.getNameAr(), f.getNameFr(), f.getDurationMonths(), f.isActive(),
-                m[0], t.coefficients().getOrDefault(f.getId(), BigDecimal.ZERO), m[1],
                 t.centers().getOrDefault(f.getId(), 0L));
     }
 

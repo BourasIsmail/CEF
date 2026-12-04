@@ -106,8 +106,8 @@ public class FiliereRequestService {
 
     @Transactional(readOnly = true)
     public List<DocumentType> documentTypes() {
-        return jdbc.query("SELECT code, name_ar, position, mandatory FROM request_document_type ORDER BY position",
-                (rs, i) -> new DocumentType(rs.getString("code"), rs.getString("name_ar"), rs.getInt("position"), rs.getBoolean("mandatory")));
+        return jdbc.query("SELECT code, name_ar, position, mandatory, files FROM request_document_type ORDER BY position",
+                (rs, i) -> new DocumentType(rs.getString("code"), rs.getString("name_ar"), rs.getInt("position"), rs.getBoolean("mandatory"), rs.getInt("files")));
     }
 
     @Transactional(readOnly = true)
@@ -175,15 +175,19 @@ public class FiliereRequestService {
     // ------------------------------------------------------------------ pièces
 
     @Transactional
-    public DocumentView upload(Long id, String typeCode, MultipartFile file) {
+    public DocumentView upload(Long id, String typeCode, int slot, MultipartFile file) {
         FiliereChangeRequest r = requireManaged(id);
         requireStatus(r, RequestStatus.DRAFT, RequestStatus.RETURNED);
         Long typeId = documentTypeId(typeCode);
+        int files = jdbc.queryForObject("SELECT files FROM request_document_type WHERE id = :t", new MapSqlParameterSource("t", typeId), Integer.class);
+        if (slot < 1 || slot > files) {
+            throw new BusinessRuleException("document.slot_invalid", "Emplacement invalide pour cette pièce (1 à " + files + ")");
+        }
         byte[] content = readPdf(file);
         String filename = cleanFilename(file.getOriginalFilename());
 
-        List<Map<String, Object>> old = jdbc.queryForList("SELECT id, storage_key FROM request_document WHERE request_id = :r AND document_type_id = :t",
-                new MapSqlParameterSource("r", id).addValue("t", typeId));
+        List<Map<String, Object>> old = jdbc.queryForList("SELECT id, storage_key FROM request_document WHERE request_id = :r AND document_type_id = :t AND slot = :s",
+                new MapSqlParameterSource("r", id).addValue("t", typeId).addValue("s", slot));
         String key = storage.store(id, content);
         try {
             String sha = sha256(content);
@@ -192,14 +196,15 @@ public class FiliereRequestService {
             }
             GeneratedKeyHolder keys = new GeneratedKeyHolder();
             jdbc.update("""
-                    INSERT INTO request_document (request_id, document_type_id, original_filename, size_bytes, storage_key, sha256, uploaded_by_user_id)
-                    VALUES (:r, :t, :name, :size, :key, :sha, :user)""",
-                    new MapSqlParameterSource("r", id).addValue("t", typeId).addValue("name", filename)
+                    INSERT INTO request_document (request_id, document_type_id, slot, original_filename, size_bytes, storage_key, sha256, uploaded_by_user_id)
+                    VALUES (:r, :t, :s, :name, :size, :key, :sha, :user)""",
+                    new MapSqlParameterSource("r", id).addValue("t", typeId).addValue("s", slot).addValue("name", filename)
                             .addValue("size", content.length).addValue("key", key).addValue("sha", sha)
                             .addValue("user", currentUser.require().id()), keys);
             long docId = keys.getKey().longValue();
             Map<String, Object> snap = new LinkedHashMap<>();
             snap.put("type", typeCode);
+            snap.put("slot", slot);
             snap.put("filename", filename);
             snap.put("sizeBytes", content.length);
             snap.put("sha256", sha);
@@ -420,7 +425,7 @@ public class FiliereRequestService {
         }
         List<String> missing = jdbc.queryForList("""
                 SELECT t.code FROM request_document_type t
-                WHERE t.mandatory AND NOT EXISTS (SELECT 1 FROM request_document d WHERE d.request_id = :r AND d.document_type_id = t.id)
+                WHERE t.mandatory AND (SELECT COUNT(*) FROM request_document d WHERE d.request_id = :r AND d.document_type_id = t.id) < t.files
                 ORDER BY t.position""", new MapSqlParameterSource("r", r.getId()), String.class);
         if (!missing.isEmpty()) {
             throw new BusinessRuleException("request.documents_missing", "Pièces manquantes : " + String.join(", ", missing));
@@ -586,16 +591,24 @@ public class FiliereRequestService {
     }
 
     private List<DocumentSlot> slots(Long requestId) {
-        Map<Long, DocumentView> byType = new LinkedHashMap<>();
+        Map<String, DocumentView> byTypeSlot = new LinkedHashMap<>();
         jdbc.query("""
-                SELECT d.document_type_id, d.id, d.original_filename, d.size_bytes, d.sha256, d.uploaded_at, u.username
+                SELECT d.document_type_id, d.slot, d.id, d.original_filename, d.size_bytes, d.sha256, d.uploaded_at, u.username
                 FROM request_document d JOIN app_user u ON u.id = d.uploaded_by_user_id WHERE d.request_id = :r""",
                 new MapSqlParameterSource("r", requestId),
-                rs -> { byType.put(rs.getLong("document_type_id"), new DocumentView(rs.getLong("id"), rs.getString("original_filename"),
+                rs -> { byTypeSlot.put(rs.getLong("document_type_id") + ":" + rs.getInt("slot"),
+                        new DocumentView(rs.getLong("id"), rs.getString("original_filename"),
                         rs.getLong("size_bytes"), rs.getString("sha256"), rs.getTimestamp("uploaded_at").toInstant(), rs.getString("username"))); });
-        return jdbc.query("SELECT id, code, name_ar, position, mandatory FROM request_document_type ORDER BY position",
-                (rs, i) -> new DocumentSlot(rs.getString("code"), rs.getString("name_ar"), rs.getInt("position"),
-                        rs.getBoolean("mandatory"), byType.get(rs.getLong("id"))));
+        List<DocumentSlot> out = new java.util.ArrayList<>();
+        jdbc.query("SELECT id, code, name_ar, position, mandatory, files FROM request_document_type ORDER BY position",
+                rs -> {
+                    int files = rs.getInt("files");
+                    for (int k = 1; k <= files; k++) {
+                        out.add(new DocumentSlot(rs.getString("code"), rs.getString("name_ar"), rs.getInt("position"), k, files,
+                                rs.getBoolean("mandatory"), byTypeSlot.get(rs.getLong("id") + ":" + k)));
+                    }
+                });
+        return out;
     }
 
     private List<HistoryEntry> historyOf(Long requestId) {

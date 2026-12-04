@@ -25,7 +25,7 @@ function Kpi({ label, value, sub, color }: { label: string; value: string; sub: 
 }
 
 export default function DashboardPage() {
-  const { t, name, num, date } = useI18n();
+  const { t, name, num, date, locale } = useI18n();
   const seasons = useSeasons();
   const [seasonId, setSeasonId] = useState("");
   const q = useQuery({
@@ -75,7 +75,7 @@ export default function DashboardPage() {
               <Kpi label={t("dashboard.departed")} value={num(d.totals.departed.total)} sub={sub(d.totals.departed)} color="#7a4e00" />
               <Kpi label={t("dashboard.graduates")} value={num(d.totals.graduates.total)} sub={sub(d.totals.graduates)} color="#1c6b3a" />
               <Kpi label={t("dashboard.passRate")} value={d.totals.passRatePercent == null ? "—" : `${num(d.totals.passRatePercent, 1)}%`}
-                sub={t("dashboard.passRate.note")} color="#16202e" />
+                sub="" color="#16202e" />
             </div>
 
             {empty ? <Card><p className="text-center text-muted">{t("dashboard.noData")}</p></Card> : (
@@ -126,7 +126,7 @@ export default function DashboardPage() {
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm">
                     <thead className="bg-surface text-muted">
-                      <tr>{[t("ben.col.reg"), t("ben.col.name"), t("ben.col.center"), t("ben.col.filiere"), t("ben.field.regDate")].map((h) => (
+                      <tr>{[t("ben.col.reg"), t("ben.col.name"), t("ben.col.center"), t("stats.col.province"), t("ben.col.filiere"), t("ben.field.regDate")].map((h) => (
                         <th key={h} className="whitespace-nowrap px-3 py-3 text-start font-semibold">{h}</th>
                       ))}</tr>
                     </thead>
@@ -136,6 +136,7 @@ export default function DashboardPage() {
                           <td className="ltr-field px-3 py-3 text-xs">{r.registrationNumber}</td>
                           <td className="px-3 py-3"><Link href={`/beneficiaries/${r.id}`} className="hover:underline">{r.fullNameAr}</Link></td>
                           <td className="px-3 py-3">{r.centerNameAr}</td>
+                          <td className="px-3 py-3">{(locale === "fr" ? r.provinceNameFr ?? r.provinceNameAr : r.provinceNameAr) ?? "—"}</td>
                           <td className="px-3 py-3">{r.filiereNameAr ?? "—"}</td>
                           <td className="px-3 py-3 tabular-nums">{date(r.registrationDate)}</td>
                         </tr>

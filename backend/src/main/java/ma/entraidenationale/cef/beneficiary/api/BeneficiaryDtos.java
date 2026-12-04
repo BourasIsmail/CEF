@@ -31,7 +31,7 @@ public final class BeneficiaryDtos {
      * Création / modification d'une fiche. Le centre est fixé à la création (non modifiable ensuite).
      * {@code rankNumber} et {@code registrationNumber} sont attribués automatiquement s'ils sont absents.
      * Situation sociale à choix multiple : {@code vulnerable}, {@code disabilityType}, {@code migrationStatus},
-     * {@code otherSocialSituation} (renseigné = la personne appartient à la catégorie).
+     * {@code vulnerableWoman} (« النساء في وضعية هشة »).
      * {@code enrollment} (création uniquement) inscrit aussitôt le bénéficiaire à une filière.
      */
     public record Request(
@@ -58,7 +58,7 @@ public final class BeneficiaryDtos {
             MigrationStatus migrationStatus,
             @Size(max = 255) String migrationOtherText,
             @Size(max = 100) String originCountry,
-            @Size(max = 255) String otherSocialSituation,
+            Boolean vulnerableWoman,
             @Valid EnrollmentRequest enrollment) {
     }
 
@@ -70,7 +70,7 @@ public final class BeneficiaryDtos {
     }
 
     public record Summary(
-            Long id, Long centerId, String centerNameAr, int rankNumber, String registrationNumber,
+            Long id, Long centerId, String centerNameAr, String provinceNameAr, String provinceNameFr, int rankNumber, String registrationNumber,
             LocalDate registrationDate, Gender gender, String fullNameAr, String fullNameFr, int age,
             StatCategory category, boolean vulnerable,
             Long enrollmentId, Long filiereId, String filiereNameAr, Long seasonId, EnrollmentStatus status) {
@@ -84,7 +84,7 @@ public final class BeneficiaryDtos {
             EducationLevel educationLevel, FamilyStatus familyStatus, String familyStatusOtherText, String additionalInfo,
             boolean vulnerable, DisabilityType disabilityType, String disabilityOtherText,
             MigrationStatus migrationStatus, String migrationOtherText, String originCountry,
-            String otherSocialSituation, StatCategory category,
+            boolean vulnerableWoman, StatCategory category,
             List<EnrollmentView> enrollments,
             Instant createdAt, Instant updatedAt, String createdBy, String updatedBy) {
     }

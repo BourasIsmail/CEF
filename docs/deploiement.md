@@ -111,7 +111,7 @@ docker compose exec frontend node -v        # comparer avec les versions corrig�
 
 La migration **V13** charge le catalogue officiel de **94 filières** (codes `F001`…`F094`, programme CEF) au premier démarrage qui suit la
 mise à jour. Les durées (12 mois) et les noms français (copie du nom arabe) sont des valeurs par défaut à corriger dans l'écran
-« الشعب والوحدات » ; aucun module n'est défini : en ajouter (nom, coefficient, heures) avant la saisie des notes.
+« الشعب ». Il n'y a plus de modules (V14) : les trois moyennes sont saisies directement.
 
 Si la base a reçu le jeu de démonstration (profil `dev`), les 3 filières de test `SEW`, `HAIR` et `PAST` et leurs données
 (20 inscriptions fictives, notes, diplômes, affectations) sont encore présentes. Les supprimer **une seule fois**, après sauvegarde :

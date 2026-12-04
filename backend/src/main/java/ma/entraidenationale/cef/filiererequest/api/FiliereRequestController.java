@@ -110,8 +110,9 @@ class FiliereRequestController {
     @PostMapping(value = "/{id}/documents/{typeCode}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize(PROVINCE_SIDE)
-    DocumentView upload(@PathVariable Long id, @PathVariable String typeCode, @RequestPart("file") MultipartFile file) {
-        return requests.upload(id, typeCode, file);
+    DocumentView upload(@PathVariable Long id, @PathVariable String typeCode,
+                        @RequestParam(defaultValue = "1") int slot, @RequestPart("file") MultipartFile file) {
+        return requests.upload(id, typeCode, slot, file);
     }
 
     @GetMapping("/{id}/documents/{documentId}")

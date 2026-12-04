@@ -17,7 +17,7 @@ import { useI18n, type MessageKey } from "@/lib/i18n";
 import { useCentersOptions, useProvinces, useSeasons } from "@/lib/queries";
 import type { CenterFiliere, EmployeeDetail, FiliereSummary, PageResponse } from "@/lib/types";
 
-const TYPES = ["PEDAGOGICAL", "CENTER_DIRECTOR", "ADMINISTRATIVE", "GUEST_TRAINER", "PEDAGOGICAL_COORDINATOR"] as const;
+const TYPES = ["PEDAGOGICAL", "CENTER_DIRECTOR", "ADMINISTRATIVE", "GUEST_TRAINER"] as const;
 const STATUSES = ["ENTRAIDE_NATIONALE", "ASSOCIATION", "OTHER_SECTOR", "PROMOTION_NATIONALE", "FOREIGN_VOLUNTEER"] as const;
 const ACTIVITIES = ["ACTIVE", "ON_LEAVE", "SECONDED", "SUSPENDED", "RETIRED"] as const;
 const ID_TYPES = ["NATIONAL_ID", "PASSPORT", "RESIDENCE_CARD", "BIRTH_CERTIFICATE", "OTHER"] as const;
@@ -76,9 +76,8 @@ export function EmployeeForm({ employee }: { employee?: EmployeeDetail }) {
 
   const type = v.employeeType;
   const status = v.administrativeStatus;
-  const noCenter = type === "PEDAGOGICAL_COORDINATOR";
-  const centerRequired = !!type && type !== "PEDAGOGICAL_COORDINATOR" && type !== "ADMINISTRATIVE";
-  const needsProvince = me.role === "ADMIN" && !employee && (noCenter || (type === "ADMINISTRATIVE" && !v.centerId));
+  const centerRequired = !!type && type !== "ADMINISTRATIVE";
+  const needsProvince = me.role === "ADMIN" && !employee && (type === "ADMINISTRATIVE" && !v.centerId);
   const en = status === "ENTRAIDE_NATIONALE";
   const guest = type === "GUEST_TRAINER";
   const centerId = v.centerId ?? employee?.centerId?.toString() ?? "";
@@ -104,7 +103,7 @@ export function EmployeeForm({ employee }: { employee?: EmployeeDetail }) {
     mutationFn: async (f: Values) => {
       const body = {
         provincialDirectorateId: needsProvince && f.provincialDirectorateId ? Number(f.provincialDirectorateId) : undefined,
-        centerId: !noCenter && f.centerId ? Number(f.centerId) : undefined,
+        centerId: f.centerId ? Number(f.centerId) : undefined,
         employeeType: f.employeeType, administrativeStatus: f.administrativeStatus,
         otherSectorText: f.administrativeStatus === "OTHER_SECTOR" ? f.otherSectorText : undefined,
         delegatingBody: f.administrativeStatus === "FOREIGN_VOLUNTEER" ? f.delegatingBody : undefined,
@@ -167,8 +166,8 @@ export function EmployeeForm({ employee }: { employee?: EmployeeDetail }) {
             <Field label={t("hr.field.province")}><Input disabled readOnly value={employee?.provincialDirectorateNameAr ?? me.provinceNameAr ?? ""} /></Field>
           )}
           <Field label={t("hr.field.center")} required={centerRequired} hint={employee ? t("hr.field.centerHint") : undefined} error={err("centerId")}>
-            <Select disabled={!!employee || noCenter} invalid={!!errors.centerId} {...register("centerId", { validate: (x) => !centerRequired || !!x || t("common.required") })}>
-              <option value="">{type === "ADMINISTRATIVE" || noCenter ? t("hr.provincial") : t("common.select")}</option>
+            <Select disabled={!!employee} invalid={!!errors.centerId} {...register("centerId", { validate: (x) => !centerRequired || !!x || t("common.required") })}>
+              <option value="">{type === "ADMINISTRATIVE" ? t("hr.provincial") : t("common.select")}</option>
               {employee?.centerId && <option value={employee.centerId}>{employee.centerNameAr}</option>}
               {centers.data?.filter((c) => c.id !== employee?.centerId).map((c) => <option key={c.id} value={c.id}>{name(c)}</option>)}
             </Select>

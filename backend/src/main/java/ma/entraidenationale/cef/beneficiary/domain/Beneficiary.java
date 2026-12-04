@@ -119,14 +119,15 @@ public class Beneficiary extends AuditedEntity {
     @Column(name = "origin_country", length = 100)
     private String originCountry;
 
-    @Column(name = "other_social_situation_text", length = 255)
-    private String otherSocialSituationText;
+    /** امرأة في وضعية هشة (catégorie statistique « OTHER »). */
+    @Column(name = "is_vulnerable_woman", nullable = false)
+    private boolean vulnerableWoman;
 
     public int ageAt(LocalDate date) {
         return Period.between(birthDate, date).getYears();
     }
 
     public StatCategory statCategory() {
-        return StatCategory.of(migrationStatus, disabilityType, otherSocialSituationText);
+        return StatCategory.of(migrationStatus, disabilityType, vulnerableWoman);
     }
 }

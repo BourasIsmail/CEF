@@ -15,7 +15,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
-/** Contrats d'API : programmes, saisons, filières, modules, affectation aux centres. */
+/** Contrats d'API : programmes, saisons, filières, affectation aux centres. */
 public final class TrainingDtos {
 
     private TrainingDtos() {
@@ -36,22 +36,7 @@ public final class TrainingDtos {
             @NotNull LocalDate endDate) {
     }
 
-    // ------------------------------------------------------------------ filières et modules
-
-    public record ModuleView(Long id, String nameAr, String nameFr, BigDecimal coefficient, int durationHours, int position) {
-    }
-
-    public record ModuleRequest(
-            @NotBlank @Size(max = 200) String nameAr,
-            @Size(max = 200) String nameFr,
-            @NotNull @DecimalMin(value = "0.01", message = "Le coefficient doit être positif")
-            @DecimalMax(value = "99.99") BigDecimal coefficient,
-            @NotNull @Min(1) @Max(5000) Integer durationHours) {
-    }
-
-    /** Nouvel ordre des modules : tous les identifiants de la filière, dans l'ordre souhaité. */
-    public record ReorderRequest(@NotEmpty List<Long> moduleIds) {
-    }
+    // ------------------------------------------------------------------ filières
 
     public record FiliereRequest(
             /** Programme ; par défaut « CEF ». */
@@ -66,7 +51,6 @@ public final class TrainingDtos {
     public record FiliereSummary(
             Long id, Long programId, String programCode, String code, String nameAr, String nameFr,
             int durationMonths, boolean active,
-            int modulesCount, BigDecimal totalCoefficient, int totalHours,
             /** Nombre de centres assignés, dans le périmètre de l'utilisateur. */
             long centersCount) {
     }
@@ -75,7 +59,7 @@ public final class TrainingDtos {
     }
 
     public record FiliereDetail(
-            FiliereSummary summary, List<ModuleView> modules, List<CenterRef> centers,
+            FiliereSummary summary, List<CenterRef> centers,
             Instant createdAt, Instant updatedAt, String createdBy, String updatedBy) {
     }
 

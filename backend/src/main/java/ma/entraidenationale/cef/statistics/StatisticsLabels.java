@@ -8,26 +8,26 @@ public enum StatisticsLabels {
     AR(true,
             "حصيلة المستفيدين من برنامج مراكز التربية والتكوين", "الموسم التكويني",
             "الجهة", "الإقليم", "الشعبة", "الفئة المستفيدة",
-            "المسجلين", "المغادرين", "الخريجين", "الراسبين", "الغائبين",
+            "المسجلين", "المغادرين", "الناجحين", "الراسبين", "الغائبين",
             "ذكور", "إناث", "المجموع", "النسبة المئوية للنجاح",
             "مجموع الإقليم", "مجموع الجهة", "المجموع العام",
-            "المهاجرين", "الأشخاص في وضعية إعاقة", "فئة أخرى", "باقي المستفيدين",
+            "المهاجرون", "الأشخاص في وضعية إعاقة", "النساء في وضعية هشة", "باقي الفئات",
             "الإحصائيات",
-            "يُحتسب كل مستفيد في فئة واحدة حسب الأولوية: المهاجرين ثم الأشخاص في وضعية إعاقة ثم فئة أخرى. "
-                    + "باقي المستفيدين = إجمالي الشعبة − الفئات الثلاث الأولى. الغائبون لا يُعتبرون راسبين. "
-                    + "النسبة المئوية للنجاح = الخريجون ÷ (الخريجون + الراسبون)."),
+            "يُحتسب كل مستفيد في فئة واحدة حسب الأولوية: المهاجرون ثم الأشخاص في وضعية إعاقة ثم النساء في وضعية هشة. "
+                    + "باقي الفئات = إجمالي الشعبة − الفئات الثلاث الأولى. الغائبون لا يُعتبرون راسبين. "
+                    + "النسبة المئوية للنجاح = الناجحون ÷ (الناجحون + الراسبون)."),
 
     FR(false,
             "Bilan des bénéficiaires du programme des Centres d'Éducation et de Formation", "Saison de formation",
             "Région", "Province", "Filière", "Catégorie bénéficiaire",
-            "Inscrits", "Partis", "Diplômés", "Recalés", "Absents",
+            "Inscrits", "Partis", "Admis", "Recalés", "Absents",
             "Garçons", "Filles", "Total", "Taux de réussite",
             "Total province", "Total région", "Total général",
-            "Migrants", "Personnes en situation de handicap", "Autre catégorie", "Autres bénéficiaires",
+            "Migrants", "Personnes en situation de handicap", "Femmes en situation de précarité", "Autres catégories",
             "Statistiques",
-            "Chaque bénéficiaire n'est compté que dans une catégorie, selon la priorité : migrants, puis handicap, puis autre. "
-                    + "Autres bénéficiaires = total de la filière − les trois premières catégories. Les absents ne sont pas "
-                    + "comptés parmi les recalés. Taux de réussite = diplômés ÷ (diplômés + recalés).");
+            "Chaque bénéficiaire n'est compté que dans une catégorie, selon la priorité : migrants, puis handicap, puis femmes en situation de précarité. "
+                    + "Autres catégories = total de la filière − les trois premières catégories. Les absents ne sont pas "
+                    + "comptés parmi les recalés. Taux de réussite = admis ÷ (admis + recalés).");
 
     public final boolean rtl;
     public final String title, season, region, province, filiere, category;

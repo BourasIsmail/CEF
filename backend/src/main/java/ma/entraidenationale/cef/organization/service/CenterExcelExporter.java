@@ -42,7 +42,7 @@ public class CenterExcelExporter {
             return switch (v) {
                 case DIRECT_EN -> ar ? "مسير مباشرة من التعاون الوطني" : "Géré directement par l'Entraide Nationale";
                 case ASSOCIATION_WITH_EN_DIRECTOR -> ar ? "جمعية + مدير تابع للتعاون الوطني" : "Association + directeur de l'Entraide Nationale";
-                case ASSOCIATION_FULL -> ar ? "مسير من طرف جمعية" : "Géré par une association";
+                case ASSOCIATION_FULL -> ar ? "مسير من طرف الجمعية" : "Géré par une association";
             };
         }
     }

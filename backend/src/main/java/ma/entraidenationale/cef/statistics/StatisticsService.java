@@ -233,8 +233,7 @@ public class StatisticsService {
                        SUM(e.status = 'GRADUATED' AND b.gender = 'M') AS gra_m, SUM(e.status = 'GRADUATED' AND b.gender = 'F') AS gra_f,
                        SUM(e.status = 'FAILED'    AND b.gender = 'M') AS fai_m, SUM(e.status = 'FAILED'    AND b.gender = 'F') AS fai_f,
                        SUM(e.status = 'ABSENT'    AND b.gender = 'M') AS abs_m, SUM(e.status = 'ABSENT'    AND b.gender = 'F') AS abs_f,
-                       GROUP_CONCAT(DISTINCT CASE WHEN b.stat_category = 'OTHER' THEN b.other_social_situation_text END
-                                    ORDER BY b.other_social_situation_text SEPARATOR '، ') AS other_specs
+                       NULL AS other_specs
                 FROM enrollment e
                 JOIN beneficiary b ON b.id = e.beneficiary_id
                 JOIN center c ON c.id = e.center_id

@@ -87,7 +87,6 @@ class StatisticsApiIT extends AbstractApiIT {
                 .andExpect(jsonPath("$.regions[0].provinces[0].filieres[?(@.code=='SEW')].categories[1].metrics.registered.total").value(contains(1)))
                 .andExpect(jsonPath("$.regions[0].provinces[0].filieres[?(@.code=='SEW')].categories[2].metrics.registered.total").value(contains(0)))
                 .andExpect(jsonPath("$.regions[0].provinces[0].filieres[?(@.code=='SEW')].categories[3].metrics.registered.total").value(contains(3)));
-        assertThat(result.getResponse().getContentAsString()).contains("\"specification\":\"أرملة معيلة\"");
     }
 
     /** « Reste » = total de la filière − migrants − handicap − autre, pour CHAQUE filière du rapport. */
@@ -204,7 +203,7 @@ class StatisticsApiIT extends AbstractApiIT {
             assertThat(cell(sheet, 3, 3)).isEqualTo("الفئة المستفيدة");
             assertThat(cell(sheet, 3, 4)).isEqualTo("المسجلين");
             assertThat(cell(sheet, 3, 7)).isEqualTo("المغادرين");
-            assertThat(cell(sheet, 3, 10)).isEqualTo("الخريجين");
+            assertThat(cell(sheet, 3, 10)).isEqualTo("الناجحين");
             assertThat(cell(sheet, 3, 13)).isEqualTo("الراسبين");
             assertThat(cell(sheet, 3, 16)).isEqualTo("الغائبين");
             assertThat(cell(sheet, 3, 19)).isEqualTo("النسبة المئوية للنجاح");
@@ -216,7 +215,7 @@ class StatisticsApiIT extends AbstractApiIT {
             // corps : la 1re ligne de données est « المهاجرين » de la 1re filière de la 1re province
             assertThat(cell(sheet, 5, 0)).isEqualTo("الدار البيضاء - سطات");
             assertThat(cell(sheet, 5, 1)).isEqualTo("الدار البيضاء - أنفا");
-            assertThat(cell(sheet, 5, 3)).isEqualTo("المهاجرين");
+            assertThat(cell(sheet, 5, 3)).isEqualTo("المهاجرون");
             // fusions : région (toutes ses lignes sauf son total), province (avec son total), filière (4 catégories)
             assertThat(mergedRegions(sheet)).contains("A6:A27", "B6:B18", "C6:C9");
 

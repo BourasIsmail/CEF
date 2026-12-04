@@ -17,7 +17,6 @@ erDiagram
     center_association }o--o{ partner_type : "partenaires (N-N)"
 
     program ||--o{ filiere : contient
-    filiere ||--o{ module : contient
     center }o--o{ filiere : "center_filiere"
     training_season ||--o{ enrollment : saison
 
@@ -25,8 +24,6 @@ erDiagram
     beneficiary ||--o{ enrollment : "1 par saison"
     enrollment }o--|| filiere : suit
     enrollment ||--o{ exam_session : "NORMAL puis MAKEUP"
-    exam_session ||--o{ module_grade : "1 note par module"
-    module ||--o{ module_grade : note
     enrollment ||--o| diploma : obtient
 
     provincial_directorate ||--o{ employee : emploie
@@ -54,7 +51,7 @@ erDiagram
 | **Âge** | Jamais stocké : calculé depuis `birth_date`. |
 | **Inscription** | Une par bénéficiaire et par saison. FK composite `(center_id, filiere_id)` → `center_filiere` : on ne s'inscrit qu'à une filière assignée au centre. |
 | **Statuts** | `ENROLLED`, `DEPARTED` (date obligatoire), `GRADUATED`, `FAILED`, `ABSENT` (compté à part des recalés). |
-| **Examens** | `exam_session` NORMAL puis MAKEUP (rattrapage de **tous** les examens). Moyenne générale = (moyenne pondérée des modules + examen final) / 2, seuil 10 modifiable, réussite exceptionnelle avec justification. |
+| **Examens** | `exam_session` NORMAL puis MAKEUP (rattrapage de **tous** les examens). Les trois moyennes (modules, examen final, générale) sont saisies ; réussite si la moyenne générale atteint le seuil (10, modifiable). Plus de modules ni de décision exceptionnelle (V14). |
 | **Saison courante** | Une seule, garantie par un index unique sur colonne générée. |
 | **RH** | `employee_type` (صفة) × `administrative_status` (وضعية إدارية). Champs Entraide Nationale (`en_grade`, `en_scale`, `rank_number`) obligatoires uniquement pour ce statut. `extra_data` JSON pour de futurs champs. Les compteurs de la fiche centre sont calculés par `GROUP BY`. |
 | **Sécurité** | `app_user.role` : ADMIN, REGIONAL, PROVINCIAL (+ CENTER_MANAGER, HR_OFFICER, READ_ONLY réservés). Un `CHECK` impose la cohérence rôle ↔ périmètre. Jetons de rafraîchissement stockés hachés (SHA-256). |
@@ -64,7 +61,7 @@ erDiagram
 ## Jeux de données
 
 - **Référence** (migrations, tous environnements) : 12 régions, 13 types d'espaces (المرافق), 3 types de partenaires provisoires, 8 types de pièces, programme CEF.
-- **Dev** (`db/seed-dev`, profil `dev` uniquement) : 3 directions provinciales, 5 centres, 3 filières avec modules, 20 bénéficiaires couvrant toutes les catégories et tous les statuts, sessions d'examen (dont un rattrapage), diplômes, 5 employés. Aucun compte utilisateur : voir l'étape sécurité.
+- **Dev** (`db/seed-dev`, profil `dev` uniquement) : 3 directions provinciales, 5 centres, 3 filières, 20 bénéficiaires couvrant toutes les catégories et tous les statuts, sessions d'examen (dont un rattrapage), diplômes, 5 employés. Aucun compte utilisateur : voir l'étape sécurité.
 
 
 ## Découpage territorial et référentiels (V11)

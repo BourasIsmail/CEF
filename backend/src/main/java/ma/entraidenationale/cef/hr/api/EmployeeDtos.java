@@ -123,15 +123,13 @@ public final class EmployeeDtos {
             String centerNameAr, String positionTitle, String decisionReference) {
     }
 
-    // ---- هيئة التكوين : filières / modules enseignés
+    // ---- هيئة التكوين : filières enseignées
 
-    /** {@code moduleId} vide = toute la filière. */
-    public record TeachingRequest(@NotNull Long seasonId, @NotNull Long filiereId, Long moduleId) {
+    public record TeachingRequest(@NotNull Long seasonId, @NotNull Long filiereId) {
     }
 
     public record TeachingView(
-            Long id, Long seasonId, String seasonLabel, Long filiereId, String filiereNameAr,
-            Long moduleId, String moduleNameAr) {
+            Long id, Long seasonId, String seasonLabel, Long filiereId, String filiereNameAr) {
     }
 
     // ---- المكونون المستضافون

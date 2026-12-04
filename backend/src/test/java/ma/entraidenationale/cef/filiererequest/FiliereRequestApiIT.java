@@ -84,9 +84,17 @@ class FiliereRequestApiIT extends AbstractApiIT {
                 .file(new MockMultipartFile("file", filename, "application/pdf", bytes)).with(who).with(csrf()));
     }
 
+    private ResultActions upload(RequestPostProcessor who, long requestId, String typeCode, int slot, byte[] bytes) throws Exception {
+        return mvc.perform(multipart("/api/filiere-requests/{id}/documents/{t}", requestId, typeCode).param("slot", String.valueOf(slot))
+                .file(new MockMultipartFile("file", typeCode + "-" + slot + ".pdf", "application/pdf", bytes)).with(who).with(csrf()));
+    }
+
     private void uploadAll(RequestPostProcessor who, long requestId) throws Exception {
         for (String code : typeCodes()) {
-            upload(who, requestId, code, code + ".pdf", PDF).andExpect(status().isCreated());
+            int files = jdbc.queryForObject("SELECT files FROM request_document_type WHERE code = ?", Integer.class, code);
+            for (int slot = 1; slot <= files; slot++) {
+                upload(who, requestId, code, slot, PDF).andExpect(status().isCreated());
+            }
         }
     }
 
@@ -109,7 +117,7 @@ class FiliereRequestApiIT extends AbstractApiIT {
         mvc.perform(get("/api/filiere-requests/" + id).with(prov0601))
                 .andExpect(jsonPath("$.status").value("DRAFT"))
                 .andExpect(jsonPath("$.requestNumber").value(matchesPattern("DF-\\d{4}-0001")))
-                .andExpect(jsonPath("$.documents", hasSize(8)))
+                .andExpect(jsonPath("$.documents", hasSize(9)))
                 .andExpect(jsonPath("$.documents[0].document").doesNotExist())
                 .andExpect(jsonPath("$.availableActions", containsInAnyOrder("EDIT", "SUBMIT", "DELETE")));
 
@@ -243,7 +251,7 @@ class FiliereRequestApiIT extends AbstractApiIT {
         createRequest(prov0601, createBody("CAS-01", ""));
         long sent = submitted("CAS-02");
         mvc.perform(get("/api/filiere-requests").with(boss).param("status", "SUBMITTED")).andExpect(jsonPath("$.totalElements").value(1))
-                .andExpect(jsonPath("$.content[0].documentsCount").value(8));
+                .andExpect(jsonPath("$.content[0].documentsCount").value(9));
         mvc.perform(get("/api/filiere-requests").with(boss).param("status", "DRAFT")).andExpect(jsonPath("$.content[0].documentsCount").value(0));
         mvc.perform(get("/api/filiere-requests").with(boss).param("type", "MODIFY")).andExpect(jsonPath("$.totalElements").value(0));
         mvc.perform(get("/api/filiere-requests").with(boss).param("centerId", String.valueOf(centerId("CAS-02")))).andExpect(jsonPath("$.totalElements").value(1));
@@ -430,7 +438,7 @@ class FiliereRequestApiIT extends AbstractApiIT {
         mvc.perform(get("/api/filiere-requests/" + id + "/history").with(prov0601)).andExpect(status().isOk())
                 .andExpect(jsonPath("$[*].entityType", org.hamcrest.Matchers.hasItems("FILIERE_REQUEST", "FILIERE_REQUEST_DOCUMENT")));
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM audit_log WHERE root_type = 'FILIERE_REQUEST' AND root_id = ? AND entity_type = 'FILIERE_REQUEST_DOCUMENT'",
-                Long.class, id)).isEqualTo(8L);
+                Long.class, id)).isEqualTo(9L);
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM audit_log WHERE root_type = 'FILIERE_REQUEST' AND entity_type = 'FILIERE_REQUEST' AND root_id = ? AND action = 'UPDATE'",
                 Long.class, id)).isEqualTo(2L);
         mvc.perform(get("/api/filiere-requests/" + id + "/history").with(reg04)).andExpect(status().isNotFound());

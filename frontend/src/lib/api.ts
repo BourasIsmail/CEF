@@ -140,3 +140,17 @@ export async function download(path: string, query: Query | undefined, filename:
   a.remove();
   URL.revokeObjectURL(url);
 }
+
+/** Ouvre un PDF dans un nouvel onglet (blob local) sans le télécharger. */
+export async function preview(path: string, query?: Query): Promise<void> {
+  const win = window.open("", "_blank");
+  try {
+    const blob = await api<Blob>(path, { query, blob: true });
+    const url = URL.createObjectURL(new Blob([blob], { type: "application/pdf" }));
+    if (win) win.location.href = url; else window.open(url, "_blank");
+    setTimeout(() => URL.revokeObjectURL(url), 5 * 60_000);
+  } catch (e) {
+    win?.close();
+    throw e;
+  }
+}

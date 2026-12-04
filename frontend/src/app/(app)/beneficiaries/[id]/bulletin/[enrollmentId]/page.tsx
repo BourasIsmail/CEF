@@ -17,7 +17,7 @@ import type { Bulletin, SessionView } from "@/lib/types";
 /** بيان النقط : version imprimable (le menu et les boutons sont masqués à l'impression). */
 export default function BulletinPage() {
   const { id, enrollmentId } = useParams<{ id: string; enrollmentId: string }>();
-  const { t, name, label, num, date, locale } = useI18n();
+  const { t, label, num, date, locale } = useI18n();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
   const q = useQuery({ queryKey: ["bulletin", enrollmentId], queryFn: () => api<Bulletin>(`/enrollments/${enrollmentId}/bulletin`) });
@@ -26,10 +26,7 @@ export default function BulletinPage() {
   if (q.isError) return <ErrorState error={q.error} />;
   const b = q.data;
   const sessions: SessionView[] = [...b.sessions].sort((x) => (x.type === "NORMAL" ? -1 : 1));
-  const grade = (s: SessionView, moduleId: number) => {
-    const g = s.grades.find((x) => x.moduleId === moduleId);
-    return g?.status === "ABSENT" ? label("ExamStatus", "ABSENT") : g?.grade != null ? num(g.grade, 2) : "—";
-  };
+  const cell = (v?: number | null) => (v != null ? num(v, 2) : "—");
 
   return (
     <div className="bulletin">
@@ -71,41 +68,33 @@ export default function BulletinPage() {
           <table className="w-full border-collapse text-sm">
             <thead>
               <tr className="bg-surface">
-                <th className="border border-line px-3 py-2 text-start">{t("ben.exam.module")}</th>
-                <th className="border border-line px-3 py-2 text-center">{t("ben.exam.coefficient")}</th>
+                <th className="border border-line px-3 py-2 text-start" />
                 {sessions.map((s) => <th key={s.type} className="border border-line px-3 py-2 text-center">{label("SessionType", s.type)}</th>)}
               </tr>
             </thead>
             <tbody>
-              {b.modules.map((m) => (
-                <tr key={m.id}>
-                  <td className="border border-line px-3 py-2">{name(m)}</td>
-                  <td className="border border-line px-3 py-2 text-center tabular-nums">{num(m.coefficient, 2)}</td>
-                  {sessions.map((s) => <td key={s.type} className="border border-line px-3 py-2 text-center tabular-nums">{grade(s, m.id)}</td>)}
-                </tr>
-              ))}
               <tr className="font-semibold">
-                <td className="border border-line px-3 py-2" colSpan={2}>{t("ben.exam.modulesAverage")}</td>
-                {sessions.map((s) => <td key={s.type} className="border border-line px-3 py-2 text-center tabular-nums">{s.modulesAverage != null ? num(s.modulesAverage, 2) : "—"}</td>)}
+                <td className="border border-line px-3 py-2" >{t("ben.exam.modulesAverage")}</td>
+                {sessions.map((s) => <td key={s.type} className="border border-line px-3 py-2 text-center tabular-nums">{s.absent ? label("ExamResult", "ABSENT") : cell(s.modulesAverage)}</td>)}
               </tr>
               <tr className="font-semibold">
-                <td className="border border-line px-3 py-2" colSpan={2}>{t("ben.exam.final")}</td>
-                {sessions.map((s) => <td key={s.type} className="border border-line px-3 py-2 text-center tabular-nums">{s.finalExamStatus === "ABSENT" ? label("ExamStatus", "ABSENT") : s.finalExamGrade != null ? num(s.finalExamGrade, 2) : "—"}</td>)}
+                <td className="border border-line px-3 py-2" >{t("ben.exam.finalGrade")}</td>
+                {sessions.map((s) => <td key={s.type} className="border border-line px-3 py-2 text-center tabular-nums">{s.absent ? label("ExamResult", "ABSENT") : cell(s.finalExamGrade)}</td>)}
               </tr>
               <tr className="bg-brand-50 font-bold">
-                <td className="border border-line px-3 py-2" colSpan={2}>{t("ben.exam.overall")}</td>
-                {sessions.map((s) => <td key={s.type} className="border border-line px-3 py-2 text-center tabular-nums">{s.overallAverage != null ? num(s.overallAverage, 2) : "—"}</td>)}
+                <td className="border border-line px-3 py-2" >{t("ben.exam.overall")}</td>
+                {sessions.map((s) => <td key={s.type} className="border border-line px-3 py-2 text-center tabular-nums">{s.absent ? label("ExamResult", "ABSENT") : cell(s.overallAverage)}</td>)}
               </tr>
               <tr>
-                <td className="border border-line px-3 py-2" colSpan={2}>{t("ben.exam.result")}</td>
+                <td className="border border-line px-3 py-2" >{t("ben.exam.result")}</td>
                 {sessions.map((s) => (
                   <td key={s.type} className="border border-line px-3 py-2 text-center">
-                    <ResultBadge result={s.result} />{s.exceptionalPass && <div className="mt-1 text-xs text-warn">{t("ben.exam.exceptional")}</div>}
+                    <ResultBadge result={s.result} />
                   </td>
                 ))}
               </tr>
               <tr>
-                <td className="border border-line px-3 py-2" colSpan={2}>{t("ben.exam.mention")}</td>
+                <td className="border border-line px-3 py-2" >{t("ben.exam.mention")}</td>
                 {sessions.map((s) => <td key={s.type} className="border border-line px-3 py-2 text-center">{s.mention ?? "—"}</td>)}
               </tr>
             </tbody>

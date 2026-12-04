@@ -12,7 +12,7 @@ import { ConfirmDialog } from "@/components/ui/confirm";
 import { Input, Textarea } from "@/components/ui/form";
 import { ErrorState, Spinner } from "@/components/ui/states";
 import { useToast } from "@/components/ui/toast";
-import { api, download } from "@/lib/api";
+import { api, download, preview } from "@/lib/api";
 import { errorText } from "@/lib/errors";
 import { useI18n, type MessageKey } from "@/lib/i18n";
 import type { RequestDetail } from "@/lib/types";
@@ -140,15 +140,21 @@ export default function RequestDetailPage() {
             {r.documents.map((slot) => {
               const d = slot.document;
               return (
-                <div key={slot.typeCode} className="flex flex-wrap items-center justify-between gap-2.5 rounded-[10px] border border-line px-3.5 py-3">
-                  <span className="min-w-0 flex-[1_1_360px] text-sm leading-7">{slot.position}. {t(`doc.${slot.typeCode}` as MessageKey)}</span>
+                <div key={`${slot.typeCode}-${slot.slot}`} className="flex flex-wrap items-center justify-between gap-2.5 rounded-[10px] border border-line px-3.5 py-3">
+                  <span className="min-w-0 flex-[1_1_360px] text-sm leading-7">{slot.position}. {t(`doc.${slot.typeCode}` as MessageKey)}{slot.slots > 1 && ` (${t("req.doc.fileN", { n: slot.slot, total: slot.slots })})`}</span>
                   <span className="flex items-center gap-2.5 text-[13px] text-muted">
                     {d ? mo(d.sizeBytes) : t("req.doc.tagMissing")}
                     {d && (
-                      <button type="button" className="min-h-11 rounded-lg border border-brand-600 bg-white px-4 text-sm font-semibold text-brand-700 hover:bg-brand-50"
-                        onClick={() => download(`/filiere-requests/${r.id}/documents/${d.id}`, undefined, d.originalFilename).catch((e) => toast.error(errorText(e, t)))}>
-                        {t("req.doc.preview")}
-                      </button>
+                      <>
+                        <button type="button" className="min-h-11 rounded-lg border border-brand-600 bg-white px-4 text-sm font-semibold text-brand-700 hover:bg-brand-50"
+                          onClick={() => preview(`/filiere-requests/${r.id}/documents/${d.id}`).catch((e) => toast.error(errorText(e, t)))}>
+                          {t("req.doc.preview")}
+                        </button>
+                        <button type="button" className="min-h-11 rounded-lg border border-line bg-white px-4 text-sm font-semibold text-brand-700 hover:bg-brand-50"
+                          onClick={() => download(`/filiere-requests/${r.id}/documents/${d.id}`, undefined, d.originalFilename).catch((e) => toast.error(errorText(e, t)))}>
+                          {t("req.doc.download")}
+                        </button>
+                      </>
                     )}
                   </span>
                 </div>

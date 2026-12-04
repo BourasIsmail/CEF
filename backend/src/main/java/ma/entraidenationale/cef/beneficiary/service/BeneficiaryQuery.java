@@ -105,13 +105,14 @@ class BeneficiaryQuery {
         Long total = jdbc.queryForObject("SELECT COUNT(*) " + FROM + where, params, Long.class);
         params.addValue("limit", pageable.getPageSize()).addValue("offset", pageable.getOffset());
         List<Summary> rows = jdbc.query("""
-                SELECT b.id, b.center_id, c.name_ar AS center_name, b.rank_number, b.registration_number,
+                SELECT b.id, b.center_id, c.name_ar AS center_name, p.name_ar AS province_name_ar, p.name_fr AS province_name_fr, b.rank_number, b.registration_number,
                        b.registration_date, b.gender, b.full_name_ar, b.full_name_fr,
                        TIMESTAMPDIFF(YEAR, b.birth_date, CURDATE()) AS age, b.stat_category, b.is_vulnerable,
                        e.id AS enrollment_id, e.filiere_id, f.name_ar AS filiere_name, e.season_id, e.status
                 """ + FROM + where + " ORDER BY " + orderBy(pageable.getSort()) + " LIMIT :limit OFFSET :offset", params,
                 (rs, i) -> new Summary(
-                        rs.getLong("id"), rs.getLong("center_id"), rs.getString("center_name"), rs.getInt("rank_number"),
+                        rs.getLong("id"), rs.getLong("center_id"), rs.getString("center_name"), rs.getString("province_name_ar"),
+                        rs.getString("province_name_fr"), rs.getInt("rank_number"),
                         rs.getString("registration_number"), rs.getDate("registration_date").toLocalDate(),
                         Gender.valueOf(rs.getString("gender")), rs.getString("full_name_ar"), rs.getString("full_name_fr"),
                         rs.getInt("age"), StatCategory.valueOf(rs.getString("stat_category")), rs.getBoolean("is_vulnerable"),

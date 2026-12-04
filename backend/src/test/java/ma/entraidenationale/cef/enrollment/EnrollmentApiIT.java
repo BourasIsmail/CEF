@@ -10,9 +10,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import java.util.List;
-import java.util.stream.Collectors;
-
 import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
@@ -29,17 +26,13 @@ class EnrollmentApiIT extends AbstractApiIT {
         return enrollmentOf(beneficiaryId(FREE));
     }
 
-    private List<Long> sewingModules() {
-        return jdbc.queryForList("SELECT id FROM module WHERE filiere_id = ? ORDER BY position", Long.class, filiereId("SEW"));
-    }
-
-    /** {"finalExamStatus": "TAKEN", "finalExamGrade": ..., "grades": [6 modules à la même note]} */
-    private String session(double moduleGrade, Double finalGrade, String extra) {
-        String grades = sewingModules().stream()
-                .map(id -> "{\"moduleId\": %d, \"status\": \"TAKEN\", \"grade\": %s}".formatted(id, moduleGrade))
-                .collect(Collectors.joining(","));
-        String finalPart = finalGrade == null ? "\"finalExamStatus\": \"NOT_TAKEN\"" : "\"finalExamStatus\": \"TAKEN\", \"finalExamGrade\": " + finalGrade;
-        return "{\"examNumber\": \"EX-T-1\", %s, \"grades\": [%s]%s}".formatted(finalPart, grades, extra.isEmpty() ? "" : ", " + extra);
+    /** Session saisie : moyenne des modules, note finale, moyenne générale = leur moyenne (saisie, non calculée). */
+    private String session(double modulesAverage, Double finalGrade, String extra) {
+        String grades = "\"modulesAverage\": " + modulesAverage;
+        if (finalGrade != null) {
+            grades += ", \"finalExamGrade\": " + finalGrade + ", \"overallAverage\": " + (modulesAverage + finalGrade) / 2;
+        }
+        return "{\"examNumber\": \"EX-T-1\", \"absent\": false, %s%s}".formatted(grades, extra.isEmpty() ? "" : ", " + extra);
     }
 
     private ResultActions putSession(RequestPostProcessor who, long enrollment, String type, String json) throws Exception {
@@ -117,15 +110,15 @@ class EnrollmentApiIT extends AbstractApiIT {
     // ------------------------------------------------------------------ bulletin
 
     @Test
-    void bulletinShowsBothSessionsWithModules() throws Exception {
+    void bulletinShowsBothSessions() throws Exception {
         long e = enrollmentOf(beneficiaryId("2025-0003")); // échoue au normal (9,39), réussit au rattrapage (11,39)
         mvc.perform(get("/api/enrollments/" + e + "/bulletin").with(regional("06")))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.modules", hasSize(6)))
                 .andExpect(jsonPath("$.sessions[*].type", contains("NORMAL", "MAKEUP")))
                 .andExpect(jsonPath("$.sessions[0].result").value("FAILED"))
                 .andExpect(jsonPath("$.sessions[0].overallAverage").value(9.39))
-                .andExpect(jsonPath("$.sessions[0].grades[2].grade").value(8.0))
+                .andExpect(jsonPath("$.sessions[0].modulesAverage").value(10.29))
+                .andExpect(jsonPath("$.sessions[0].finalExamGrade").value(8.5))
                 .andExpect(jsonPath("$.sessions[1].result").value("PASSED"))
                 .andExpect(jsonPath("$.sessions[1].mention").value("مقبول"))
                 .andExpect(jsonPath("$.status").value("GRADUATED"))
@@ -220,42 +213,37 @@ class EnrollmentApiIT extends AbstractApiIT {
     @Test
     void absentIsCountedApartAndNeverAsFailed() throws Exception {
         long e = freeEnrollment();
-        putSession(provincial("0602"), e, "NORMAL", "{\"finalExamStatus\": \"ABSENT\", \"grades\": []}")
+        putSession(provincial("0602"), e, "NORMAL", "{\"absent\": true}")
                 .andExpect(jsonPath("$.sessions[0].result").value("ABSENT"))
                 .andExpect(jsonPath("$.sessions[0].overallAverage").doesNotExist())
                 .andExpect(jsonPath("$.status").value("ENROLLED"))          // reste inscrit : le rattrapage est possible
                 .andExpect(jsonPath("$.makeupAllowed").value(true));
-        putSession(provincial("0602"), e, "MAKEUP", "{\"finalExamStatus\": \"ABSENT\", \"grades\": []}")
+        putSession(provincial("0602"), e, "MAKEUP", "{\"absent\": true}")
                 .andExpect(jsonPath("$.status").value("ABSENT"));
         org.assertj.core.api.Assertions.assertThat(statusOf(e)).isEqualTo("ABSENT");
     }
 
     @Test
-    void anAbsentModuleMakesTheSessionAbsent() throws Exception {
+    void partialEntryIsSavedAsIncomplete() throws Exception {
         long e = freeEnrollment();
-        List<Long> modules = sewingModules();
-        String grades = modules.stream().map(id -> id.equals(modules.get(1))
-                        ? "{\"moduleId\": %d, \"status\": \"ABSENT\"}".formatted(id)
-                        : "{\"moduleId\": %d, \"status\": \"TAKEN\", \"grade\": 14}".formatted(id))
-                .collect(Collectors.joining(","));
-        putSession(provincial("0602"), e, "NORMAL", "{\"finalExamStatus\": \"TAKEN\", \"finalExamGrade\": 15, \"grades\": [" + grades + "]}")
-                .andExpect(jsonPath("$.sessions[0].result").value("ABSENT"))
-                .andExpect(jsonPath("$.sessions[0].grades[1].status").value("ABSENT"));
+        putSession(provincial("0602"), e, "NORMAL", "{\"absent\": false, \"modulesAverage\": 12}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.sessions[0].result").value("INCOMPLETE"))
+                .andExpect(jsonPath("$.sessions[0].modulesAverage").value(12.0))
+                .andExpect(jsonPath("$.sessions[0].overallAverage").doesNotExist())
+                .andExpect(jsonPath("$.status").value("ENROLLED"))
+                .andExpect(jsonPath("$.makeupAllowed").value(false));
     }
 
     @Test
-    void partialEntryIsSavedAsIncomplete() throws Exception {
+    void absentClearsTheAverages() throws Exception {
         long e = freeEnrollment();
-        long first = sewingModules().get(0);
-        putSession(provincial("0602"), e, "NORMAL",
-                "{\"finalExamStatus\": \"NOT_TAKEN\", \"grades\": [{\"moduleId\": %d, \"status\": \"TAKEN\", \"grade\": 12}]}".formatted(first))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.sessions[0].result").value("INCOMPLETE"))
+        putSession(provincial("0602"), e, "NORMAL", session(12, 12.0, ""));
+        putSession(provincial("0602"), e, "NORMAL", "{\"absent\": true, \"modulesAverage\": 15, \"finalExamGrade\": 15, \"overallAverage\": 15}")
+                .andExpect(jsonPath("$.sessions[0].result").value("ABSENT"))
+                .andExpect(jsonPath("$.sessions[0].absent").value(true))
                 .andExpect(jsonPath("$.sessions[0].modulesAverage").doesNotExist())
-                .andExpect(jsonPath("$.sessions[0].grades[0].grade").value(12.0))
-                .andExpect(jsonPath("$.sessions[0].grades[1].status").value("NOT_TAKEN"))
-                .andExpect(jsonPath("$.status").value("ENROLLED"))
-                .andExpect(jsonPath("$.makeupAllowed").value(false));
+                .andExpect(jsonPath("$.sessions[0].overallAverage").doesNotExist());
     }
 
     @Test
@@ -272,38 +260,12 @@ class EnrollmentApiIT extends AbstractApiIT {
     }
 
     @Test
-    void exceptionalPassNeedsAReasonAndAFailingCompleteSession() throws Exception {
-        long e = freeEnrollment();
-        putSession(provincial("0602"), e, "NORMAL", session(9, 9.0, "\"exceptionalPass\": true"))
-                .andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("exam.exceptional_reason_required"));
-        putSession(provincial("0602"), e, "NORMAL", session(14, 12.0, "\"exceptionalPass\": true, \"exceptionalPassReason\": \"ظروف صحية\""))
-                .andExpect(jsonPath("$.code").value("exam.exceptional_not_applicable")); // il réussit déjà
-        putSession(provincial("0602"), e, "NORMAL", session(9, 9.0, "\"exceptionalPass\": true, \"exceptionalPassReason\": \"ظروف صحية\""))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.sessions[0].result").value("PASSED"))
-                .andExpect(jsonPath("$.sessions[0].exceptionalPass").value(true))
-                .andExpect(jsonPath("$.sessions[0].exceptionalPassBy").value("provincial-0602"))
-                .andExpect(jsonPath("$.status").value("GRADUATED"));
-    }
-
-    @Test
     void gradeValidation() throws Exception {
         long e = freeEnrollment();
-        long first = sewingModules().get(0);
-        long foreign = jdbc.queryForObject("SELECT id FROM module WHERE filiere_id = ? LIMIT 1", Long.class, filiereId("HAIR"));
-        putSession(provincial("0602"), e, "NORMAL", "{\"finalExamStatus\": \"TAKEN\", \"grades\": []}")
-                .andExpect(jsonPath("$.code").value("exam.grade_required"));
-        putSession(provincial("0602"), e, "NORMAL", "{\"finalExamStatus\": \"ABSENT\", \"finalExamGrade\": 10, \"grades\": []}")
-                .andExpect(jsonPath("$.code").value("exam.grade_forbidden"));
-        putSession(provincial("0602"), e, "NORMAL", "{\"finalExamStatus\": \"NOT_TAKEN\", \"grades\": [{\"moduleId\": %d, \"status\": \"TAKEN\"}]}".formatted(first))
-                .andExpect(jsonPath("$.code").value("exam.grade_required"));
-        putSession(provincial("0602"), e, "NORMAL", "{\"finalExamStatus\": \"NOT_TAKEN\", \"grades\": [{\"moduleId\": %d, \"status\": \"ABSENT\", \"grade\": 5}]}".formatted(first))
-                .andExpect(jsonPath("$.code").value("exam.grade_forbidden"));
-        putSession(provincial("0602"), e, "NORMAL", "{\"finalExamStatus\": \"NOT_TAKEN\", \"grades\": [{\"moduleId\": %d, \"status\": \"TAKEN\", \"grade\": 12}]}".formatted(foreign))
-                .andExpect(jsonPath("$.code").value("exam.module_unknown"));
-        putSession(provincial("0602"), e, "NORMAL", ("{\"finalExamStatus\": \"NOT_TAKEN\", \"grades\": [{\"moduleId\": %d, \"status\": \"TAKEN\", \"grade\": 12},"
-                + "{\"moduleId\": %d, \"status\": \"TAKEN\", \"grade\": 13}]}").formatted(first, first))
-                .andExpect(jsonPath("$.code").value("exam.duplicate_module"));
+        putSession(provincial("0602"), e, "NORMAL", "{\"absent\": false, \"overallAverage\": 21}")
+                .andExpect(status().isBadRequest());
+        putSession(provincial("0602"), e, "NORMAL", "{\"absent\": false, \"modulesAverage\": -1}")
+                .andExpect(status().isBadRequest());
         putSession(provincial("0602"), e, "NORMAL", session(21, 12.0, ""))      // > 20
                 .andExpect(status().isBadRequest());
     }
@@ -330,7 +292,7 @@ class EnrollmentApiIT extends AbstractApiIT {
     @Test
     void finalizeAfterAnAbsentNormalSessionGivesAbsent() throws Exception {
         long e = freeEnrollment();
-        putSession(provincial("0602"), e, "NORMAL", "{\"finalExamStatus\": \"ABSENT\", \"grades\": []}");
+        putSession(provincial("0602"), e, "NORMAL", "{\"absent\": true}");
         mvc.perform(post("/api/enrollments/" + e + "/finalize").with(provincial("0602")))
                 .andExpect(jsonPath("$.status").value("ABSENT"));
     }

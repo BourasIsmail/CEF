@@ -1,9 +1,11 @@
 "use client";
 
 import clsx from "clsx";
+import type { ReactNode } from "react";
 import { Controller, type Control, type FieldValues, type Path } from "react-hook-form";
 
-export interface Option<V extends string = string> { value: V; label: string }
+/** `extra` : contenu affiché juste à côté de la puce (ex. champ de précision), dans la même rangée. */
+export interface Option<V extends string = string> { value: V; label: string; extra?: ReactNode }
 
 /**
  * Groupe d'options « à puces » des maquettes : choix unique (radio) ou multiple (cases à cocher).
@@ -22,7 +24,8 @@ export function OptionGroup<V extends string>({ legend, name, options, value, on
         {options.map((o) => {
           const on = selected.includes(o.value);
           return (
-            <label key={o.value}
+            <div key={o.value} className="flex flex-wrap items-center gap-2">
+            <label
               className={clsx("flex min-h-11 items-center gap-2 rounded-lg border px-4 text-sm",
                 on ? "border-brand-600 bg-brand-50 font-semibold" : "border-line bg-white",
                 inactive ? "cursor-default" : "cursor-pointer hover:border-brand-500")}>
@@ -35,6 +38,8 @@ export function OptionGroup<V extends string>({ legend, name, options, value, on
                 }} />
               <span>{o.label}</span>
             </label>
+            {on && o.extra}
+            </div>
           );
         })}
       </div>

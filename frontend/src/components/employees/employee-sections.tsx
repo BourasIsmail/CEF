@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeftRight, Pencil, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
-import { useForm, useWatch } from "react-hook-form";
+import { useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm";
@@ -15,7 +15,7 @@ import { errorText } from "@/lib/errors";
 import { applyServerErrors } from "@/lib/form";
 import { useI18n } from "@/lib/i18n";
 import { useCentersOptions, useSeasons } from "@/lib/queries";
-import type { CenterFiliere, EmployeeDetail, FiliereSummary, GuestContractView, ModuleView, PageResponse, TeachingView } from "@/lib/types";
+import type { CenterFiliere, EmployeeDetail, FiliereSummary, GuestContractView, PageResponse, TeachingView } from "@/lib/types";
 
 const useRefresh = () => {
   const qc = useQueryClient();
@@ -28,7 +28,7 @@ export function AssignmentsCard({ employee, writer }: { employee: EmployeeDetail
   const { t, date } = useI18n();
   const [open, setOpen] = useState(false);
   return (
-    <Card title={t("hr.section.assignments")} actions={writer && employee.employeeType !== "PEDAGOGICAL_COORDINATOR" &&
+    <Card title={t("hr.section.assignments")} actions={writer &&
       <Button variant="secondary" icon={<ArrowLeftRight className="size-4" />} onClick={() => setOpen(true)}>{t("hr.transfer")}</Button>}>
       <ol className="space-y-3">
         {employee.assignments.map((a) => (
@@ -108,7 +108,7 @@ export function TeachingCard({ employee, writer }: { employee: EmployeeDetail; w
       <ul className="space-y-2">
         {employee.teachings.map((x) => (
           <li key={x.id} className="flex items-center justify-between gap-3 rounded-lg border border-line px-4 py-2 text-sm">
-            <span><b>{x.seasonLabel}</b> · {x.filiereNameAr} · {x.moduleNameAr ?? t("hr.teaching.wholeFiliere")}</span>
+            <span><b>{x.seasonLabel}</b> · {x.filiereNameAr}</span>
             {writer && <Button variant="ghost" className="px-2 text-danger" aria-label={t("common.delete")} onClick={() => setDeleting(x)}><Trash2 className="size-4" /></Button>}
           </li>
         ))}
@@ -134,7 +134,7 @@ function useEmployeeFilieres(employee: EmployeeDetail) {
     : (all.data ?? []).map((f) => ({ id: f.id, nameAr: f.nameAr, nameFr: f.nameFr }));
 }
 
-interface TeachingValues { seasonId: string; filiereId: string; moduleId: string }
+interface TeachingValues { seasonId: string; filiereId: string }
 
 function TeachingForm({ employee, onClose }: { employee: EmployeeDetail; onClose: () => void }) {
   const { t, name } = useI18n();
@@ -143,12 +143,10 @@ function TeachingForm({ employee, onClose }: { employee: EmployeeDetail; onClose
   const [formError, setFormError] = useState<string>();
   const seasons = useSeasons();
   const filieres = useEmployeeFilieres(employee);
-  const { register, handleSubmit, control, setValue, setError, formState: { errors } } = useForm<TeachingValues>({ defaultValues: { seasonId: "", filiereId: "", moduleId: "" } });
-  const filiereId = useWatch({ control, name: "filiereId" });
-  const modules = useQuery({ queryKey: ["filieres", filiereId, "modules"], enabled: !!filiereId, queryFn: () => api<ModuleView[]>(`/filieres/${filiereId}/modules`) });
+  const { register, handleSubmit, setError, formState: { errors } } = useForm<TeachingValues>({ defaultValues: { seasonId: "", filiereId: "" } });
   const save = useMutation({
     mutationFn: (v: TeachingValues) => api(`/employees/${employee.id}/teachings`, {
-      method: "POST", body: { seasonId: Number(v.seasonId), filiereId: Number(v.filiereId), moduleId: v.moduleId ? Number(v.moduleId) : undefined },
+      method: "POST", body: { seasonId: Number(v.seasonId), filiereId: Number(v.filiereId) },
     }),
     onSuccess: () => { refresh(); toast.success(t("hr.saved")); onClose(); },
     onError: (e) => { if (!applyServerErrors(e, setError)) setFormError(errorText(e, t)); },
@@ -163,15 +161,9 @@ function TeachingForm({ employee, onClose }: { employee: EmployeeDetail; onClose
         </Select>
       </Field>
       <Field label={t("hr.teaching.filiere")} required error={errors.filiereId?.message}>
-        <Select invalid={!!errors.filiereId} {...register("filiereId", { ...required, onChange: () => setValue("moduleId", "") })}>
+        <Select invalid={!!errors.filiereId} {...register("filiereId", required)}>
           <option value="">{t("common.select")}</option>
           {filieres.map((f) => <option key={f.id} value={f.id}>{name(f)}</option>)}
-        </Select>
-      </Field>
-      <Field label={t("hr.teaching.module")}>
-        <Select disabled={!filiereId} {...register("moduleId")}>
-          <option value="">{t("hr.teaching.wholeFiliere")}</option>
-          {modules.data?.map((m) => <option key={m.id} value={m.id}>{name(m)}</option>)}
         </Select>
       </Field>
       {formError && <p role="alert" className="rounded-lg bg-danger-50 px-3 py-2 text-sm text-danger">{formError}</p>}

@@ -73,17 +73,15 @@ export interface Association { id: number; nameAr: string; nameFr?: string }
 export interface Season { id: number; label: string; startDate: string; endDate: string; current: boolean }
 export interface Program { id: number; code: string; nameAr: string; nameFr: string }
 
-export interface ModuleView { id: number; nameAr: string; nameFr?: string; coefficient: number; durationHours: number; position: number }
-
 export interface FiliereSummary {
   id: number; programId: number; programCode: string; code: string; nameAr: string; nameFr: string;
-  durationMonths: number; active: boolean; modulesCount: number; totalCoefficient: number; totalHours: number; centersCount: number;
+  durationMonths: number; active: boolean; centersCount: number;
 }
 
 export interface CenterRef { id: number; code: string; nameAr: string; provinceId: number }
 
 export interface FiliereDetail {
-  summary: FiliereSummary; modules: ModuleView[]; centers: CenterRef[];
+  summary: FiliereSummary; centers: CenterRef[];
   createdAt: string; updatedAt: string; createdBy?: string; updatedBy?: string;
 }
 
@@ -135,13 +133,12 @@ export interface CenterDetail {
 
 export type Gender = "M" | "F";
 export type EnrollmentStatus = "ENROLLED" | "DEPARTED" | "GRADUATED" | "FAILED" | "ABSENT";
-export type ExamStatus = "TAKEN" | "ABSENT" | "NOT_TAKEN";
 export type ExamResult = "PASSED" | "FAILED" | "ABSENT" | "INCOMPLETE";
 export type SessionType = "NORMAL" | "MAKEUP";
 
 export interface BeneficiarySummary {
   id: number; centerId: number; centerNameAr: string; rankNumber: number; registrationNumber: string; registrationDate: string;
-  gender: Gender; fullNameAr: string; fullNameFr?: string; age: number; category: StatCategory; vulnerable: boolean;
+  gender: Gender; fullNameAr: string; fullNameFr?: string; age: number; category: StatCategory; vulnerable: boolean; provinceNameAr?: string; provinceNameFr?: string;
   enrollmentId?: number; filiereId?: number; filiereNameAr?: string; seasonId?: number; status?: EnrollmentStatus;
 }
 
@@ -163,22 +160,20 @@ export interface BeneficiaryDetail {
   educationLevel?: string; familyStatus?: string; familyStatusOtherText?: string; additionalInfo?: string;
   vulnerable: boolean; disabilityType?: string; disabilityOtherText?: string;
   migrationStatus?: string; migrationOtherText?: string; originCountry?: string;
-  otherSocialSituation?: string; category: StatCategory;
+  vulnerableWoman: boolean; category: StatCategory;
   enrollments: EnrollmentView[]; createdAt: string; updatedAt: string; createdBy?: string; updatedBy?: string;
 }
 
-export interface GradeView { moduleId: number; nameAr: string; coefficient: number; status: ExamStatus; grade?: number }
 export interface SessionView {
-  type: SessionType; examNumber?: string; grades: GradeView[]; finalExamStatus: ExamStatus; finalExamGrade?: number;
-  modulesAverage?: number; overallAverage?: number; passThreshold: number; exceptionalPass: boolean;
-  exceptionalPassReason?: string; exceptionalPassBy?: string; result: ExamResult; passed?: boolean; mention?: string;
+  type: SessionType; examNumber?: string; absent: boolean; modulesAverage?: number; finalExamGrade?: number;
+  overallAverage?: number; passThreshold: number; result: ExamResult; passed?: boolean; mention?: string;
   updatedAt: string; updatedBy?: string;
 }
 export interface Bulletin {
   enrollmentId: number; beneficiaryId: number; beneficiaryNameAr: string; beneficiaryNameFr?: string;
   registrationNumber: string; seasonLabel: string; centerNameAr: string; centerNameFr?: string; filiereNameAr: string; filiereNameFr?: string;
   status: EnrollmentStatus; examDate?: string;
-  modules: ModuleView[]; sessions: SessionView[]; makeupAllowed: boolean; diploma?: DiplomaView;
+  sessions: SessionView[]; makeupAllowed: boolean; diploma?: DiplomaView;
 }
 
 export interface AuditEntry {
@@ -189,7 +184,7 @@ export interface AuditEntry {
 
 // ---------------------------------------------------------------- ressources humaines
 
-export type EmployeeType = "PEDAGOGICAL" | "CENTER_DIRECTOR" | "ADMINISTRATIVE" | "GUEST_TRAINER" | "PEDAGOGICAL_COORDINATOR";
+export type EmployeeType = "PEDAGOGICAL" | "CENTER_DIRECTOR" | "ADMINISTRATIVE" | "GUEST_TRAINER";
 export type AdministrativeStatus = "ENTRAIDE_NATIONALE" | "ASSOCIATION" | "OTHER_SECTOR" | "PROMOTION_NATIONALE" | "FOREIGN_VOLUNTEER";
 export type ActivityStatus = "ACTIVE" | "ON_LEAVE" | "SECONDED" | "SUSPENDED" | "RETIRED";
 
@@ -204,7 +199,7 @@ export interface AssignmentView {
   id: number; fromDate: string; toDate?: string; provincialDirectorateId: number; centerId?: number; centerNameAr?: string;
   positionTitle?: string; decisionReference?: string;
 }
-export interface TeachingView { id: number; seasonId: number; seasonLabel: string; filiereId: number; filiereNameAr: string; moduleId?: number; moduleNameAr?: string }
+export interface TeachingView { id: number; seasonId: number; seasonLabel: string; filiereId: number; filiereNameAr: string }
 export interface GuestContractView {
   id: number; seasonId: number; seasonLabel: string; filiereId: number; filiereNameAr: string; diplomaYear?: number; workStartDate?: string;
   hourlyRateMad?: number; monthsPerYear?: number; hoursPerMonth?: number; beneficiariesCount?: number; estimatedAnnualCostMad?: number;
@@ -238,7 +233,7 @@ export interface RequestSummary {
   submittedAt?: string; createdAt: string; updatedAt: string;
 }
 export interface RequestDocument { id: number; originalFilename: string; sizeBytes: number; sha256: string; uploadedAt: string; uploadedBy: string }
-export interface RequestDocumentSlot { typeCode: string; typeNameAr: string; position: number; mandatory: boolean; document?: RequestDocument }
+export interface RequestDocumentSlot { typeCode: string; typeNameAr: string; position: number; slot: number; slots: number; mandatory: boolean; document?: RequestDocument }
 export interface RequestHistoryEntry { fromStatus?: RequestStatus; toStatus: RequestStatus; actor: string; comment?: string; occurredAt: string }
 export interface RequestDetail {
   id: number; requestNumber: string; requestType: RequestType; status: RequestStatus; centerId: number; centerNameAr: string;

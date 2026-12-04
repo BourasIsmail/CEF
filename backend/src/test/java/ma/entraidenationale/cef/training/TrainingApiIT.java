@@ -21,7 +21,7 @@ import org.junit.jupiter.api.Test;
 
 import ma.entraidenationale.cef.AbstractApiIT;
 
-/** Filières, modules, saisons et affectation aux centres. */
+/** Filières, saisons et affectation aux centres. */
 class TrainingApiIT extends AbstractApiIT {
 
     private static final String NEW_FILIERE = """
@@ -30,13 +30,10 @@ class TrainingApiIT extends AbstractApiIT {
     // ------------------------------------------------------------------ lecture
 
     @Test
-    void filiereListShowsModuleTotalsAndScopedCenterCounts() throws Exception {
+    void filiereListShowsScopedCenterCounts() throws Exception {
         mvc.perform(get("/api/filieres").param("size", "100").with(admin()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalElements").value(97))   // 94 filières du catalogue (V13) + 3 filières de démonstration
-                .andExpect(jsonPath("$.content[?(@.code=='SEW')].modulesCount").value(6))
-                .andExpect(jsonPath("$.content[?(@.code=='SEW')].totalCoefficient").value(14.0))
-                .andExpect(jsonPath("$.content[?(@.code=='SEW')].totalHours").value(490))
                 .andExpect(jsonPath("$.content[?(@.code=='SEW')].centersCount").value(4))
                 .andExpect(jsonPath("$.content[?(@.code=='SEW')].programCode").value("CEF"));
         // un provincial ne compte que les centres de son périmètre (CAS-01 et CAS-02)
@@ -46,12 +43,9 @@ class TrainingApiIT extends AbstractApiIT {
     }
 
     @Test
-    void filiereDetailListsOrderedModulesAndCentersInScope() throws Exception {
+    void filiereDetailListsCentersInScope() throws Exception {
         long sew = filiereId("SEW");
         mvc.perform(get("/api/filieres/" + sew).with(provincial("0601")))
-                .andExpect(jsonPath("$.modules", hasSize(6)))
-                .andExpect(jsonPath("$.modules[*].position", contains(1, 2, 3, 4, 5, 6)))
-                .andExpect(jsonPath("$.modules[2].coefficient").value(4.0))
                 .andExpect(jsonPath("$.centers[*].code", contains("CAS-01", "CAS-02")));
         mvc.perform(get("/api/filieres/" + sew).with(admin()))
                 .andExpect(jsonPath("$.centers", hasSize(4)));
@@ -80,8 +74,7 @@ class TrainingApiIT extends AbstractApiIT {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.summary.code").value("COOK"))
                 .andExpect(jsonPath("$.summary.programCode").value("CEF"))
-                .andExpect(jsonPath("$.summary.active").value(true))
-                .andExpect(jsonPath("$.modules", hasSize(0)));
+                .andExpect(jsonPath("$.summary.active").value(true));
     }
 
     @Test
@@ -122,85 +115,8 @@ class TrainingApiIT extends AbstractApiIT {
         String created = mvc.perform(post("/api/filieres").contentType(APPLICATION_JSON).content(NEW_FILIERE).with(admin()))
                 .andReturn().getResponse().getContentAsString();
         long id = Long.parseLong(created.replaceAll(".*?\"id\":(\\d+).*", "$1"));
-        mvc.perform(post("/api/filieres/" + id + "/modules").contentType(APPLICATION_JSON).with(admin())
-                .content("{\"nameAr\": \"م\", \"coefficient\": 1, \"durationHours\": 10}")).andExpect(status().isCreated());
         mvc.perform(delete("/api/filieres/" + id).with(admin())).andExpect(status().isNoContent());
         mvc.perform(get("/api/filieres/" + id).with(admin())).andExpect(status().isNotFound());
-    }
-
-    // ------------------------------------------------------------------ modules
-
-    @Test
-    void moduleLifecycle() throws Exception {
-        long hair = filiereId("HAIR");
-        // ajout en dernière position
-        String added = mvc.perform(post("/api/filieres/" + hair + "/modules").contentType(APPLICATION_JSON).with(admin())
-                        .content("{\"nameAr\": \"الإسعافات الأولية\", \"coefficient\": 1.5, \"durationHours\": 20}"))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.position").value(6))
-                .andExpect(jsonPath("$.coefficient").value(1.5))
-                .andReturn().getResponse().getContentAsString();
-        long moduleId = Long.parseLong(added.replaceAll(".*?\"id\":(\\d+).*", "$1"));
-
-        // modification
-        mvc.perform(put("/api/filieres/" + hair + "/modules/" + moduleId).contentType(APPLICATION_JSON).with(admin())
-                        .content("{\"nameAr\": \"الإسعافات الأولية\", \"coefficient\": 2, \"durationHours\": 25}"))
-                .andExpect(jsonPath("$.coefficient").value(2.0)).andExpect(jsonPath("$.durationHours").value(25));
-        mvc.perform(get("/api/filieres/" + hair).with(admin()))
-                .andExpect(jsonPath("$.summary.modulesCount").value(6))
-                .andExpect(jsonPath("$.summary.totalCoefficient").value(14.0))   // 4+3+3+1+1 + 2
-                .andExpect(jsonPath("$.summary.totalHours").value(445));          // 140+110+100+40+30 + 25
-
-        // suppression : les positions restent contiguës
-        mvc.perform(delete("/api/filieres/" + hair + "/modules/" + moduleId).with(admin())).andExpect(status().isNoContent());
-        mvc.perform(get("/api/filieres/" + hair + "/modules").with(admin()))
-                .andExpect(jsonPath("$[*].position", contains(1, 2, 3, 4, 5)));
-    }
-
-    @Test
-    void moduleValidation() throws Exception {
-        long hair = filiereId("HAIR");
-        mvc.perform(post("/api/filieres/" + hair + "/modules").contentType(APPLICATION_JSON).with(admin())
-                        .content("{\"nameAr\": \"\", \"coefficient\": 0, \"durationHours\": 0}"))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.errors.nameAr").exists())
-                .andExpect(jsonPath("$.errors.coefficient").exists())
-                .andExpect(jsonPath("$.errors.durationHours").exists());
-        mvc.perform(post("/api/filieres/" + hair + "/modules").contentType(APPLICATION_JSON).with(provincial("0601"))
-                        .content("{\"nameAr\": \"م\", \"coefficient\": 1, \"durationHours\": 1}"))
-                .andExpect(status().isForbidden());
-    }
-
-    @Test
-    void moduleWithGradesCannotBeDeleted() throws Exception {
-        long sew = filiereId("SEW");
-        long module = jdbc.queryForObject("SELECT id FROM module WHERE filiere_id = ? AND position = 1", Long.class, sew);
-        mvc.perform(delete("/api/filieres/" + sew + "/modules/" + module).with(admin()))
-                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("module.in_use"));
-    }
-
-    @Test
-    void moduleOfAnotherFiliereIsNotFound() throws Exception {
-        long module = jdbc.queryForObject("SELECT id FROM module WHERE filiere_id = ? AND position = 1", Long.class, filiereId("SEW"));
-        mvc.perform(put("/api/filieres/" + filiereId("HAIR") + "/modules/" + module).contentType(APPLICATION_JSON).with(admin())
-                        .content("{\"nameAr\": \"م\", \"coefficient\": 1, \"durationHours\": 1}"))
-                .andExpect(status().isNotFound());
-    }
-
-    @Test
-    void modulesCanBeReordered() throws Exception {
-        long past = filiereId("PAST");
-        List<Long> ids = jdbc.queryForList("SELECT id FROM module WHERE filiere_id = ? ORDER BY position", Long.class, past);
-        List<Long> reversed = ids.reversed();
-        String json = "{\"moduleIds\": " + reversed + "}";
-        mvc.perform(put("/api/filieres/" + past + "/modules/order").contentType(APPLICATION_JSON).content(json).with(admin()))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$[*].id", contains(reversed.stream().map(Long::intValue).toArray())))
-                .andExpect(jsonPath("$[*].position", contains(1, 2, 3, 4, 5)));
-
-        mvc.perform(put("/api/filieres/" + past + "/modules/order").contentType(APPLICATION_JSON).with(admin())
-                        .content("{\"moduleIds\": [" + ids.get(0) + "]}"))
-                .andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("module.reorder_mismatch"));
     }
 
     // ------------------------------------------------------------------ saisons

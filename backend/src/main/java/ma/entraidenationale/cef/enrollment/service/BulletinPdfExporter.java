@@ -24,16 +24,14 @@ import org.springframework.stereotype.Component;
 
 import ma.entraidenationale.cef.common.PdfFonts;
 import ma.entraidenationale.cef.enrollment.api.EnrollmentDtos.Bulletin;
-import ma.entraidenationale.cef.enrollment.api.EnrollmentDtos.GradeView;
 import ma.entraidenationale.cef.enrollment.api.EnrollmentDtos.SessionView;
 import ma.entraidenationale.cef.enrollment.domain.EnrollmentStatus;
 import ma.entraidenationale.cef.enrollment.domain.ExamResult;
-import ma.entraidenationale.cef.enrollment.domain.ExamStatus;
 import ma.entraidenationale.cef.enrollment.domain.SessionType;
 
 /**
- * Bulletin de notes (بيان النقط) en PDF, A4 portrait : identité, notes par module pour la session normale et le
- * rattrapage, moyennes, issue, mention. Arabe (défaut, sens de lecture RTL) ou français ; police Noto Naskh Arabic
+ * Bulletin de notes (بيان النقط) en PDF, A4 portrait : identité, trois moyennes saisies pour la session normale et le
+ * rattrapage, issue, mention. Arabe (défaut, sens de lecture RTL) ou français ; police Noto Naskh Arabic
  * embarquée. Les chiffres sont toujours lus de gauche à droite.
  */
 @Component
@@ -48,12 +46,12 @@ public class BulletinPdfExporter {
     private enum Labels {
         AR(true, "التعاون الوطني", "بيان النقط", "التكوين التأهيلي بمراكز التربية و التكوين - منصة التتبع",
                 "الاسم الكامل", "رقم التسجيل", "المركز", "الشعبة", "الموسم التكويني", "تاريخ الامتحان", "الوضعية",
-                "الوحدة", "المعامل", "معدل الوحدات (مرجح بالمعاملات)", "الامتحان النهائي", "المعدل العام", "النتيجة", "الميزة",
+                "الوحدة", "المعامل", "معدل الوحدات", "الامتحان النهائي", "المعدل العام", "النتيجة", "الميزة",
                 "عتبة النجاح", "نجاح استثنائي", "الدبلوم", "غائب", "الدورة العادية", "دورة الاستدراك", "لا توجد نتائج بعد",
                 "أُنجز بتاريخ"),
         FR(false, "Entraide Nationale", "Bulletin de notes", "Formation qualifiante dans les Centres d'Éducation et de Formation — Plateforme de suivi",
                 "Nom complet", "N° d'inscription", "Centre", "Filière", "Saison de formation", "Date de l'examen", "Statut",
-                "Module", "Coefficient", "Moyenne des modules (pondérée)", "Examen final", "Moyenne générale", "Résultat", "Mention",
+                "Module", "Coefficient", "Moyenne des modules", "Examen final", "Moyenne générale", "Résultat", "Mention",
                 "Seuil de réussite", "Réussite exceptionnelle", "Diplôme", "Absent", "Session normale", "Session de rattrapage", "Aucun résultat saisi",
                 "Généré le");
 
@@ -110,7 +108,7 @@ public class BulletinPdfExporter {
             return switch (s) {
                 case ENROLLED -> rtl ? "مسجل" : "Inscrit";
                 case DEPARTED -> rtl ? "مغادر" : "Parti";
-                case GRADUATED -> rtl ? "خريج" : "Diplômé";
+                case GRADUATED -> rtl ? "ناجح" : "Admis";
                 case FAILED -> rtl ? "راسب" : "Recalé";
                 case ABSENT -> rtl ? "غائب" : "Absent";
             };
@@ -219,37 +217,26 @@ public class BulletinPdfExporter {
             return t;
         }
         int n = sessions.size();
-        float[] widths = new float[2 + n];
+        float[] widths = new float[1 + n];
         widths[0] = 5;
-        widths[1] = 1.4f;
         for (int i = 0; i < n; i++) {
-            widths[2 + i] = 1.8f;
+            widths[1 + i] = 2f;
         }
         PdfPTable t = new PdfPTable(widths);
         t.setWidthPercentage(100);
         t.setRunDirection(dir(l));
         t.setHeaderRows(1);
 
-        t.addCell(cell(l.module, f.header(), BRAND, l, Element.ALIGN_CENTER, false));
-        t.addCell(cell(l.coef, f.header(), BRAND, l, Element.ALIGN_CENTER, false));
+        t.addCell(cell(" ", f.header(), BRAND, l, Element.ALIGN_CENTER, false));
         for (SessionView s : sessions) {
             t.addCell(cell(s.type() == SessionType.NORMAL ? l.normal : l.makeup, f.header(), BRAND, l, Element.ALIGN_CENTER, false));
         }
-        int start = l.rtl ? Element.ALIGN_RIGHT : Element.ALIGN_LEFT;
-        for (var m : b.modules()) {
-            String name = l.rtl || m.nameFr() == null || m.nameFr().isBlank() ? m.nameAr() : m.nameFr();
-            t.addCell(cell(name, f.normal(10), null, l, start, false));
-            t.addCell(cell(num(m.coefficient()), f.normal(10), null, l, Element.ALIGN_CENTER, true));
-            for (SessionView s : sessions) {
-                t.addCell(cell(grade(s, m.id(), l), f.normal(10), null, l, Element.ALIGN_CENTER, true));
-            }
-        }
         summary(t, l.modulesAvg, sessions, s -> s.modulesAverage() == null ? "—" : num(s.modulesAverage()), SURFACE, f.bold(10), l);
-        summary(t, l.finalExam, sessions, s -> s.finalExamStatus() == ExamStatus.ABSENT ? l.absent
+        summary(t, l.finalExam, sessions, s -> s.absent() ? l.absent
                 : s.finalExamGrade() == null ? "—" : num(s.finalExamGrade()), SURFACE, f.bold(10), l);
         summary(t, l.overall, sessions, s -> s.overallAverage() == null ? "—" : num(s.overallAverage()), HIGHLIGHT, f.bold(11), l);
         summary(t, l.threshold, sessions, s -> num(s.passThreshold()), null, f.normal(9), l);
-        summary(t, l.result, sessions, s -> l.result(s.result()) + (s.exceptionalPass() ? " (" + l.exceptional + ")" : ""), null, f.bold(10), l);
+        summary(t, l.result, sessions, s -> l.result(s.result()), null, f.bold(10), l);
         summary(t, l.mention, sessions, s -> l.mention(s.mention()), null, f.bold(10), l);
         return t;
     }
@@ -261,24 +248,12 @@ public class BulletinPdfExporter {
     /** Ligne de synthèse : libellé sur les deux premières colonnes, une valeur par session. */
     private void summary(PdfPTable t, String label, List<SessionView> sessions, Value value, Color bg, Font font, Labels l) {
         PdfPCell k = cell(label, font, bg, l, l.rtl ? Element.ALIGN_RIGHT : Element.ALIGN_LEFT, false);
-        k.setColspan(2);
         t.addCell(k);
         for (SessionView s : sessions) {
             String v = value.of(s);
             boolean numeric = v.matches("[0-9.,—\\- ]+");
             t.addCell(cell(v, font, bg, l, Element.ALIGN_CENTER, numeric));
         }
-    }
-
-    private static String grade(SessionView s, Long moduleId, Labels l) {
-        GradeView g = s.grades().stream().filter(x -> x.moduleId().equals(moduleId)).findFirst().orElse(null);
-        if (g == null || g.status() == ExamStatus.NOT_TAKEN) {
-            return "—";
-        }
-        if (g.status() == ExamStatus.ABSENT) {
-            return l.absent;
-        }
-        return g.grade() == null ? "—" : num(g.grade());
     }
 
     private static String num(BigDecimal v) {

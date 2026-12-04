@@ -1,4 +1,4 @@
-# API — organisation, filières, modules
+# API — organisation, filières
 
 Base : `/api`. JSON (UTF-8). Documentation interactive (profil `dev`) : `/swagger-ui/index.html`.
 Erreurs au format *problem details* avec un `code` stable (`center.commune_not_in_province`, …) que le frontend
@@ -10,7 +10,7 @@ traduit en arabe / français ; les erreurs de validation ajoutent `errors: { cha
 | 401 | non authentifié |
 | 403 | profil ou périmètre insuffisant, ou jeton CSRF manquant |
 | 404 | introuvable **ou hors périmètre** (on ne révèle pas l'existence) |
-| 409 | doublon ou ressource encore utilisée (`center.in_use`, `filiere.in_use`, `module.in_use`…) |
+| 409 | doublon ou ressource encore utilisée (`center.in_use`, `filiere.in_use`…) |
 | 422 | règle métier non respectée |
 
 **CSRF** : le cookie `XSRF-TOKEN` est lisible par le JavaScript ; chaque écriture (POST/PUT/PATCH/DELETE) renvoie
@@ -24,7 +24,7 @@ sa valeur dans l'en-tête `X-XSRF-TOKEN`.
 | Créer / modifier / désactiver / supprimer un centre | **sa province uniquement** | ✗ (lecture) | tout |
 | Annuaire des associations | lire + créer / modifier | lire | tout |
 | Provinces et communes | lire | lire | créer / modifier |
-| Catalogue des filières et modules | lire | lire | créer / modifier / supprimer |
+| Catalogue des filières | lire | lire | créer / modifier / supprimer |
 | Saisons de formation | lire | lire | créer / modifier / saison courante |
 | Assigner une filière à un centre | lire | lire | assigner / retirer |
 
@@ -58,17 +58,14 @@ Règles : commune de la même province ; « autre » bâtiment ⇒ nombre d'éta
 surface totale calculée ; situation foncière « mis à disposition » / « autre secteur » ⇒ propriétaire à préciser ;
 espace « autre » ⇒ précision ; mesure « autres » ⇒ texte ; partenaires choisis dans `partner-types` (`partnerSpecification` obligatoire si l'un d'eux est « مع تحديده », ignoré sinon) ; situation foncière `PROVIDED_TO_EN` ⇒ `landProviderId` obligatoire (`landOwnerText` seulement pour « قطاع آخر »), `OTHER_SECTOR` ⇒ `landOwnerText`.
 
-## Filières, modules, saisons
+## Filières, saisons
 
 | Méthode | Chemin | Description |
 |---|---|---|
-| GET | `/filieres` | liste (`q`, `active`, `programId`) avec nb de modules, Σ coefficients, Σ heures, centres du périmètre |
-| GET | `/filieres/{id}` | détail : modules ordonnés + centres du périmètre |
+| GET | `/filieres` | liste (`q`, `active`, `programId`) avec le nombre de centres du périmètre |
+| GET | `/filieres/{id}` | détail : filière + centres du périmètre |
 | POST/PUT/DELETE | `/filieres`, `/filieres/{id}` | ADMIN ; suppression refusée si utilisée |
 | PATCH | `/filieres/{id}/active?value=` | ADMIN |
-| GET/POST | `/filieres/{id}/modules` | ajout en dernière position |
-| PUT/DELETE | `/filieres/{id}/modules/{moduleId}` | modification ; suppression refusée si des notes existent |
-| PUT | `/filieres/{id}/modules/order` | `{moduleIds: [...]}` nouvel ordre complet |
 | GET | `/programs` | programmes (CEF par défaut) |
 | GET | `/seasons`, `/seasons/current` | saisons (الموسم التكويني) |
 | POST/PUT | `/seasons`, `/seasons/{id}` | ADMIN ; libellé `2025-2026` (années consécutives) |
@@ -134,23 +131,19 @@ rattrapage fait foi si elle existe).
 
 | Méthode | Chemin | Description |
 |---|---|---|
-| GET | `/enrollments/{id}/bulletin` | بيان النقط : modules de la filière + sessions (notes par module, moyennes, issue, mention) |
+| GET | `/enrollments/{id}/bulletin` | بيان النقط : sessions (les trois moyennes saisies, issue, mention) |
 | GET | `/enrollments/{id}/bulletin.pdf` | bulletin en PDF généré par le serveur (A4, police arabe embarquée) ; `lang=ar` (défaut) ou `fr` ; mêmes droits de lecture que le bulletin |
 | PUT | `/enrollments/{id}/sessions/{NORMAL\|MAKEUP}` | saisie d'une session (remplace la précédente) |
 | DELETE | `/enrollments/{id}/sessions/{type}` | suppression (le rattrapage d'abord) |
 | PUT/DELETE | `/enrollments/{id}/diploma` | diplôme (diplômés uniquement), numéro de série unique |
 
-Règles de calcul (le client envoie les notes, le serveur calcule) :
+Saisie d'une session (`PUT /enrollments/{id}/sessions/{NORMAL|MAKEUP}`) — **aucun calcul** : l'opérateur saisit
+`modulesAverage` (معدل الوحدات), `finalExamGrade` (نقطة الامتحان النهائي) et `overallAverage` (المعدل العام), 0–20, ainsi que
+`absent`, `examNumber` et `passThreshold` (10 par défaut). Le serveur ne fait que :
 
-- moyenne des modules = Σ(note × coefficient) / Σ coefficients, sur **tous** les modules de la filière ;
-- **moyenne générale = (moyenne des modules + note de l'examen final) / 2**, sans arrondi intermédiaire ;
-- réussite si la moyenne générale (arrondie à 2 décimales) atteint le **seuil** — 10 par défaut, modifiable à la saisie
-  (`passThreshold`) ;
-- **réussite exceptionnelle** (`exceptionalPass`) : seulement pour une session complète sous le seuil, avec justification ;
-  tracée (auteur) ; pas de mention ;
-- **absent** à un module ou à l'examen final ⇒ issue `ABSENT` (jamais « recalé ») ; saisie incomplète ⇒ `INCOMPLETE`,
-  aucune moyenne ;
-- **rattrapage** : possible après une session normale échouée ou absente ; il reprend **tous** les examens ; sa note
+- réussite si `overallAverage` ≥ seuil, échec sinon ; la mention n'est attribuée qu'aux réussites ;
+- **absent** (`absent=true`) ⇒ moyennes effacées, issue `ABSENT` (jamais « recalé ») ; une moyenne manquante ⇒ `INCOMPLETE` ;
+- **rattrapage** : possible après une session normale échouée ou absente ; sa saisie
   **remplace** la précédente (aucun plafond) ;
 - mentions : échelle provisoire (≥ 10 مقبول, ≥ 12 مستحسن, ≥ 14 جيد, ≥ 16 جيد جدا) — classe `MentionScale`.
 
@@ -188,7 +181,7 @@ Chaque ligne contient `registered`, `departed`, `graduates`, `failed`, `absent` 
 # API — ressources humaines
 
 Lecture dans le périmètre (un agent hors périmètre ⇒ 404) ; écriture `ADMIN` et `PROVINCIAL` de la province de l'agent
-(`REGIONAL` : lecture seule). Un cadre sans centre (coordonnateur pédagogique, administratif provincial) reste visible
+(`REGIONAL` : lecture seule). Un cadre sans centre (administratif provincial) reste visible
 de sa province et de sa région.
 
 | Méthode | Chemin | Description |
@@ -198,12 +191,12 @@ de sa province et de sa région.
 | GET/POST | `/employees`, `/employees/{id}` (GET, PUT, DELETE) | fiche complète avec affectations, enseignement, prestations et `extras` (informations administratives libres `{label, value}` : champ absent = inchangé, liste vide = tout supprimer) |
 | GET | `/employees/{id}/history` | journal d'audit de la fiche et de ses éléments |
 | POST | `/employees/{id}/transfers` | mutation : clôt l'affectation en cours la veille de `fromDate`, en ouvre une nouvelle |
-| POST/DELETE | `/employees/{id}/teachings[/{tid}]` | هيئة التكوين : filière entière ou un module, par saison |
+| POST/DELETE | `/employees/{id}/teachings[/{tid}]` | هيئة التكوين : filière enseignée, par saison |
 | POST/PUT/DELETE | `/employees/{id}/guest-contracts[/{cid}]` | prestation d'un formateur invité (tarif horaire, mois, heures…) |
 
 Règles :
-- **صفة** : le centre est obligatoire pour cadre pédagogique, directeur et formateur invité ; interdit pour le
-  coordonnateur pédagogique ; facultatif pour l'administratif (alors la province est celle du compte provincial, ou
+- **صفة** : le centre est obligatoire pour cadre pédagogique, directeur et formateur invité .
+  (le rôle de coordonnateur est supprimé, V14) ; facultatif pour l'administratif (alors la province est celle du compte provincial, ou
   `provincialDirectorateId` pour l'administrateur). Direction provinciale non modifiable.
 - **الوضعية إدارية** : `OTHER_SECTOR` ⇒ `otherSectorText` obligatoire ; `FOREIGN_VOLUNTEER` ⇒ `delegatingBody` obligatoire ;
   `ENTRAIDE_NATIONALE` ⇒ numéro d'ordre (الرقم الترتيبي) obligatoire et unique, avec cadre et échelle ; ces trois champs
@@ -211,7 +204,7 @@ Règles :
 - **Centre** : se change uniquement par mutation (`422 employee.use_transfer` sur un PUT), dans la même province, avec
   historique contigu des affectations (la première affectation est ouverte à la création, à la date d'embauche).
 - **Enseignement** : cadres pédagogiques et formateurs invités seulement ; la filière doit être proposée par le centre ;
-  un module doit appartenir à la filière ; on ne cumule pas « toute la filière » et des modules de la même filière.
+  une seule ligne par saison et filière.
 - **Prestations** : réservées au formateur invité, une par saison et filière ; `estimatedAnnualCostMad` = tarif horaire
   × heures par mois × mois par an.
 - Suppression d'un agent : ses affectations, enseignements et prestations partent avec lui ; tout est tracé dans l'audit.
@@ -273,11 +266,11 @@ DRAFT ──submit──▶ SUBMITTED ──regional-validation──▶ REGIONA
 |---|---|---|---|
 | GET | `/filiere-requests` | tous | liste paginée : `search`, `status`, `type`, `regionId`, `provinceId`, `centerId`, `actionable=true` (file d'attente du profil) ; tris `number`, `status`, `type`, `center`, `name`, `createdAt`, `submittedAt` |
 | GET | `/filiere-requests/counts` | tous | nombre de demandes par statut |
-| GET | `/filiere-requests/document-types` | tous | les 8 pièces attendues |
-| GET | `/filiere-requests/{id}` | tous | dossier : pièces (une entrée par type), historique du circuit, `availableActions` du profil courant |
+| GET | `/filiere-requests/document-types` | tous | les 8 types de pièces, 9 fichiers (`files` = 2 pour la pièce 5 `PARTNERSHIP_AGREEMENT`) |
+| GET | `/filiere-requests/{id}` | tous | dossier : pièces (une entrée par emplacement de fichier : `slot`/`slots`), historique du circuit, `availableActions` du profil courant |
 | GET | `/filiere-requests/{id}/history` | tous | journal d'audit (dossier et pièces) |
 | POST/PUT/DELETE | `/filiere-requests[/{id}]` | ADMIN, PROVINCIAL | brouillon (suppression : brouillon seulement) |
-| POST | `/filiere-requests/{id}/documents/{typeCode}` | ADMIN, PROVINCIAL | `multipart/form-data`, champ `file` ; remplace la pièce du même type |
+| POST | `/filiere-requests/{id}/documents/{typeCode}?slot=1\|2` | ADMIN, PROVINCIAL | `multipart/form-data`, champ `file` ; remplace le fichier du même emplacement |
 | GET | `/filiere-requests/{id}/documents/{documentId}` | tous | téléchargement (PDF, `attachment`) |
 | DELETE | `/filiere-requests/{id}/documents/{documentId}` | ADMIN, PROVINCIAL | brouillon ou demande renvoyée seulement |
 | POST | `/filiere-requests/{id}/submit` | ADMIN, PROVINCIAL | dépôt (DRAFT / RETURNED → SUBMITTED) |
@@ -287,7 +280,7 @@ DRAFT ──submit──▶ SUBMITTED ──regional-validation──▶ REGIONA
 | POST | `/filiere-requests/{id}/return`, `/rejection` | REGIONAL (à l'étape SUBMITTED), ADMIN | `{comment}` obligatoire |
 
 Règles :
-- **Pièces** : 8 types (`request_document_type`), toutes obligatoires au dépôt (422 `request.documents_missing`, avec les
+- **Pièces** : 8 types (9 fichiers) (`request_document_type`), toutes obligatoires au dépôt (422 `request.documents_missing`, avec les
   codes manquants). **PDF uniquement** (contrôle de l'en-tête `%PDF-`, pas seulement de l'extension), **20 Mo maximum**
   (422 `document.too_large`, 413 au-delà de la limite multipart). Le fichier est stocké sous un nom généré (UUID) dans le
   volume `FILE_STORAGE_DIR` ; le nom d'origine n'est qu'un libellé. Empreinte SHA-256 conservée.
@@ -297,5 +290,4 @@ Règles :
 - **Droits** : le type et le centre ne changent plus après la création ; la demande n'est modifiable qu'en DRAFT / RETURNED.
   Un compte régional ne voit jamais les brouillons. L'administrateur peut tenir le rôle de la région.
 - Un nouveau dépôt après renvoi efface les décisions précédentes de la demande (elles restent dans l'historique du circuit).
-- À l'approbation d'une création, la filière est créée **sans modules** : l'administrateur les ajoute ensuite
-  (`/filieres/{id}/modules`).
+- À l'approbation d'une création, la filière est créée au centre demandeur.

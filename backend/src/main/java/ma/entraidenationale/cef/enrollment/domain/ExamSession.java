@@ -1,13 +1,10 @@
 package ma.entraidenationale.cef.enrollment.domain;
 
 import java.math.BigDecimal;
-import java.util.ArrayList;
-import java.util.List;
 
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
-import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -18,7 +15,6 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
-import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -26,8 +22,9 @@ import lombok.Setter;
 import ma.entraidenationale.cef.common.AuditedEntity;
 
 /**
- * Session d'examen d'une inscription. Les moyennes, le résultat et la mention sont CALCULÉS par le serveur
- * (voir {@code ExamCalculator}) et stockés pour les statistiques.
+ * Session d'examen d'une inscription. Les trois moyennes sont saisies ; le résultat (seuil) et la mention
+ * sont déterminés par le serveur ({@code ExamCalculator}). {@code finalExamStatus} = ABSENT si absent, sinon
+ * TAKEN (note finale saisie) ou NOT_TAKEN.
  */
 @Entity
 @Table(name = "exam_session")
@@ -70,21 +67,9 @@ public class ExamSession extends AuditedEntity {
     @Column(name = "pass_threshold", nullable = false, precision = 4, scale = 2)
     private BigDecimal passThreshold = new BigDecimal("10.00");
 
-    @Column(name = "exceptional_pass", nullable = false)
-    private boolean exceptionalPass;
-
-    @Column(name = "exceptional_pass_reason", length = 500)
-    private String exceptionalPassReason;
-
-    @Column(name = "exceptional_pass_by", length = 100)
-    private String exceptionalPassBy;
-
     @Column
     private Boolean passed;
 
     @Column(length = 30)
     private String mention;
-
-    @OneToMany(mappedBy = "examSession", cascade = CascadeType.ALL, orphanRemoval = true)
-    private List<ModuleGrade> grades = new ArrayList<>();
 }

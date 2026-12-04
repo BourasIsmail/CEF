@@ -23,7 +23,7 @@ export default function FilieresPage() {
   );
 }
 
-/** Écran maître / détail de la maquette : liste des filières à gauche, données, modules et centres à droite. */
+/** Écran maître / détail de la maquette : liste des filières à gauche, données et centres à droite. */
 function Workspace() {
   const me = useMe();
   const router = useRouter();
@@ -61,7 +61,7 @@ function Workspace() {
                 className={`flex flex-col gap-1 rounded-[10px] border p-3.5 ${on ? "border-brand-600 bg-brand-50" : "border-line bg-white hover:bg-brand-50/50"} ${f.active ? "" : "opacity-60"}`}>
                 <span className="text-[15px] font-semibold">{name(f)}</span>
                 <span className="text-[13px] text-muted">
-                  {t("filieres.meta", { months: t("filieres.months", { n: f.durationMonths }), modules: num(f.modulesCount), centers: num(f.centersCount) })}
+                  {t("filieres.meta", { months: t("filieres.months", { n: f.durationMonths }), centers: num(f.centersCount) })}
                 </span>
               </Link>
             );

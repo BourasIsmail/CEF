@@ -27,7 +27,7 @@ publique du frontend dans `CORS_ALLOWED_ORIGINS` (il vérifie l'en-tête `Origin
 | `/beneficiaries`, `/new`, `/[id]`, `/[id]/edit`, `/[id]/bulletin/[enrollmentId]` | tous / écriture : admin, provincial | liste filtrable, fiche (situation sociale à choix multiple, situation familiale en dernier), inscriptions, saisie des examens (normale et rattrapage, aperçu des moyennes), départ, clôture, diplôme, bulletin imprimable, historique d'audit |
 | `/centers`, `/new`, `/[id]`, `/[id]/edit` | tous / écriture : admin, provincial | liste, fiche (étages, 13 espaces, situation foncière, mode de gestion, associations partenaires), filières du centre (admin) |
 | `/employees`, `/new`, `/[id]`, `/[id]/edit` | tous / écriture : admin, provincial | effectifs, fiche selon la صفة et la وضعية إدارية, mutations, enseignement, prestations des formateurs invités |
-| `/filieres`, `/[id]` | tous / écriture : admin | catalogue, modules (coefficients, ordre) |
+| `/filieres`, `/[id]` | tous / écriture : admin | catalogue des filières |
 | `/requests`, `/new`, `/[id]`, `/[id]/edit` | tous / selon l'étape | demandes de filière : 8 PDF (≤ 20 Mo), dépôt, validation régionale, approbation, renvoi, rejet |
 | `/statistics` | tous | tableau région → province → filière → catégorie, export Excel et PDF |
 | `/seasons` | admin | saisons de formation |

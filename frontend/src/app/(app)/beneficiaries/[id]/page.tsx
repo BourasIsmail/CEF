@@ -57,7 +57,7 @@ export default function BeneficiaryDetailPage() {
     b.vulnerable && t("ben.field.vulnerable"),
     b.disabilityType && `${t("ben.field.disability")} (${label("DisabilityType", b.disabilityType)}${b.disabilityOtherText ? `: ${b.disabilityOtherText}` : ""})`,
     b.migrationStatus && `${t("ben.field.migrant")} (${label("MigrationStatus", b.migrationStatus)}${b.migrationOtherText ? `: ${b.migrationOtherText}` : ""}${b.originCountry ? ` — ${countryName(b.originCountry, locale)}` : ""})`,
-    b.otherSocialSituation && `${t("ben.field.otherSocial")}: ${b.otherSocialSituation}`,
+    b.vulnerableWoman && t("ben.cat.vulnerableWoman"),
   ].filter(Boolean) as string[];
 
   const statusTone = { ENROLLED: "bg-blue-50 text-blue-800", DEPARTED: "bg-warn-50 text-warn", GRADUATED: "bg-ok-50 text-ok", FAILED: "bg-danger-50 text-danger", ABSENT: "bg-surface text-muted" } as const;

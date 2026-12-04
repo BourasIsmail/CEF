@@ -23,7 +23,7 @@ class SchemaAndSeedIT extends AbstractMysqlIT {
         List<String> versions = jdbc.queryForList(
                 "SELECT version FROM flyway_schema_history WHERE success = 1 AND version IS NOT NULL ORDER BY installed_rank",
                 String.class);
-        assertThat(versions).containsExactly("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "100");
+        assertThat(versions).containsExactly("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "100");
     }
 
     @Test
@@ -34,8 +34,8 @@ class SchemaAndSeedIT extends AbstractMysqlIT {
         assertThat(tables).contains(
                 "regional_directorate", "provincial_directorate", "commune", "center", "center_floor_area",
                 "space_type", "center_space", "partner_type", "association", "center_association",
-                "center_association_partner", "program", "training_season", "filiere", "module", "center_filiere",
-                "beneficiary", "enrollment", "exam_session", "module_grade", "diploma", "employee",
+                "center_association_partner", "program", "training_season", "filiere", "center_filiere",
+                "beneficiary", "enrollment", "exam_session", "diploma", "employee",
                 "employee_guest_contract", "employee_assignment", "employee_teaching", "app_user",
                 "refresh_token", "audit_log", "filiere_request", "request_document_type", "request_document",
                 "request_status_history");
@@ -115,7 +115,7 @@ class SchemaAndSeedIT extends AbstractMysqlIT {
                 "SELECT COUNT(*) FROM exam_session WHERE enrollment_id = 3 AND ((session_type = 'NORMAL' AND passed = 0) OR (session_type = 'MAKEUP' AND passed = 1))",
                 Integer.class);
         assertThat(sessions).isEqualTo(2);
-        // moyenne générale = (moyenne modules + note finale) / 2
+        // moyennes saisies
         Double overall = jdbc.queryForObject(
                 "SELECT overall_average FROM exam_session WHERE enrollment_id = 3 AND session_type = 'NORMAL'", Double.class);
         assertThat(overall).isEqualTo(9.39);
@@ -148,12 +148,6 @@ class SchemaAndSeedIT extends AbstractMysqlIT {
     void onlyOneCurrentSeasonIsAllowed() {
         assertThatThrownBy(() -> jdbc.update("UPDATE training_season SET is_current = TRUE WHERE label = '2024-2025'"))
                 .isInstanceOf(DataAccessException.class);
-    }
-
-    @Test
-    void exceptionalPassRequiresAJustification() {
-        assertThatThrownBy(() -> jdbc.update("UPDATE exam_session SET exceptional_pass = TRUE WHERE id = 1"))
-                .isInstanceOf(DataAccessException.class).hasMessageContaining("ck_exam_session_exceptional");
     }
 
     private int count(String table) {

@@ -20,7 +20,7 @@ import { useCentersOptions, useFilieresOptions, useProvinces } from "@/lib/queri
 import type { EmployeeSummary, PageResponse } from "@/lib/types";
 
 const PAGE_SIZE = 20;
-const TYPES = ["PEDAGOGICAL", "CENTER_DIRECTOR", "ADMINISTRATIVE", "GUEST_TRAINER", "PEDAGOGICAL_COORDINATOR"] as const;
+const TYPES = ["PEDAGOGICAL", "CENTER_DIRECTOR", "ADMINISTRATIVE", "GUEST_TRAINER"] as const;
 const ACTIVITY_STYLE = {
   ACTIVE: "bg-[#DFF1E5] text-[#1C6B3A]",
   ON_LEAVE: "bg-[#FBF1DC] text-[#6B4300]",

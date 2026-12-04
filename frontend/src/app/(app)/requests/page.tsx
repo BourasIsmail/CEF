@@ -45,7 +45,7 @@ export default function RequestsPage() {
     { id: "type", header: t("req.col.type"), cell: ({ row }) => t(row.original.requestType === "CREATE" ? "req.info.type.create" : "req.info.type.modify") },
     { id: "name", header: t("req.col.name"), cell: ({ row }) => <span className="font-semibold">{row.original.proposedNameAr || "—"}</span> },
     { id: "center", header: t("req.col.center"), cell: ({ row }) => row.original.centerNameAr },
-    { id: "docs", header: t("req.col.docs"), enableSorting: false, cell: ({ row }) => <span className="ltr-field">{num(row.original.documentsCount)} / 8</span> },
+    { id: "docs", header: t("req.col.docs"), enableSorting: false, cell: ({ row }) => <span className="ltr-field">{num(row.original.documentsCount)} / 9</span> },
     { id: "submittedAt", header: t("req.col.submitted"), cell: ({ row }) => row.original.submittedAt ? date(row.original.submittedAt) : "—" },
     { id: "status", header: t("req.col.status"), cell: ({ row }) => <RequestStatusBadge status={row.original.status} /> },
     {

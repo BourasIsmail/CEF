@@ -205,16 +205,18 @@ class BeneficiaryApiIT extends AbstractApiIT {
     void severalSocialSituationsAreCountedInOneCategory() throws Exception {
         create(provincial("0601"), body(centerId("CAS-01"), """
                 "vulnerable": true, "disabilityType": "MOTOR", "migrationStatus": "ASYLUM_SEEKER",
-                "originCountry": "سوريا", "otherSocialSituation": "أم عازبة"
+                "originCountry": "سوريا", "vulnerableWoman": true
                 """))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.category").value("MIGRANT"))   // priorité : migrant > handicap > autre
                 .andExpect(jsonPath("$.disabilityType").value("MOTOR"))
                 .andExpect(jsonPath("$.originCountry").value("سوريا"));
-        create(provincial("0601"), body(centerId("CAS-01"), "\"disabilityType\": \"VISUAL\", \"otherSocialSituation\": \"يتيمة\""))
+        create(provincial("0601"), body(centerId("CAS-01"), "\"disabilityType\": \"MULTIPLE\", \"vulnerableWoman\": true"))
                 .andExpect(jsonPath("$.category").value("DISABLED"));
         create(provincial("0601"), body(centerId("CAS-01"), "\"vulnerable\": true"))
-                .andExpect(jsonPath("$.category").value("REMAINING")); // précarité seule : « باقي المستفيدين »
+                .andExpect(jsonPath("$.category").value("REMAINING")); // précarité seule : « باقي الفئات »
+        create(provincial("0601"), body(centerId("CAS-01"), "\"vulnerableWoman\": true"))
+                .andExpect(jsonPath("$.category").value("OTHER")).andExpect(jsonPath("$.vulnerableWoman").value(true));
     }
 
     @Test

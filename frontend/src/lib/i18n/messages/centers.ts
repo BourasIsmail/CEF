@@ -87,7 +87,7 @@ const ar = {
   "centers.opt.land.OTHER_SECTOR": "تابع لقطاع آخر مع تحديده",
   "centers.opt.mgmt.DIRECT_EN": "مسير مباشرة من التعاون الوطني (الإشراف الكلي)",
   "centers.opt.mgmt.ASSOCIATION_WITH_EN_DIRECTOR": "مسير من طرف جمعية + مدير تابع للتعاون الوطني",
-  "centers.opt.mgmt.ASSOCIATION_FULL": "مسير من طرف جمعية (الإشراف الكلي للجمعية)",
+  "centers.opt.mgmt.ASSOCIATION_FULL": "مسير من طرف الجمعية (الإشراف الكلي للجمعية)",
   "centers.field.buildingLegend": "نوع البناية",
   "centers.field.floorsOther": "عدد الطوابق (عند اختيار «آخر»)",
   "centers.field.totalAreaLong": "المساحة الإجمالية للبناية (م²، محسوبة)",

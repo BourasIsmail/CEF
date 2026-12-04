@@ -10,10 +10,10 @@ Pour que chaque personne soit comptée **une seule fois**, on applique une prior
 
 | Priorité | Catégorie | Condition |
 |---|---|---|
-| 1 | المهاجرين (Migrants) | `migration_status` renseigné |
+| 1 | المهاجرون (Migrants) | `migration_status` renseigné |
 | 2 | الأشخاص في وضعية إعاقة (Handicap) | `disability_type` renseigné |
-| 3 | فئة أخرى (Autre) | `other_social_situation_text` renseigné |
-| 4 | باقي المستفيدين (Reste) | tous les autres, y compris la précarité seule |
+| 3 | النساء في وضعية هشة (Femmes en situation de précarité) | `is_vulnerable_woman` coché |
+| 4 | باقي الفئات (Autres catégories) | tous les autres, y compris la précarité seule |
 
 Conséquence : **Reste = total de la filière − (Migrants + Handicap + Autre)** exactement, par construction
 (test `remainingEqualsFiliereTotalMinusOtherCategories`).
