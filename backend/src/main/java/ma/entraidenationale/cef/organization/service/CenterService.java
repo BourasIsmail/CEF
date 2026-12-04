@@ -161,6 +161,8 @@ public class CenterService {
             throw new ConflictException("center.in_use",
                     "Suppression impossible : le centre est utilisé " + usage + ". Désactivez-le plutôt.");
         }
+        // les filières assignées au centre sont simplement détachées (elles restent au catalogue)
+        jdbc.update("DELETE FROM center_filiere WHERE center_id = :id", new MapSqlParameterSource("id", c.getId()));
         centers.delete(c);
     }
 
@@ -500,7 +502,6 @@ public class CenterService {
         Map<String, Long> usage = new java.util.LinkedHashMap<>();
         usage.put("bénéficiaires", jdbc.queryForObject("SELECT COUNT(*) FROM beneficiary WHERE center_id = :id", p, Long.class));
         usage.put("employés", jdbc.queryForObject("SELECT COUNT(*) FROM employee WHERE center_id = :id", p, Long.class));
-        usage.put("filières", jdbc.queryForObject("SELECT COUNT(*) FROM center_filiere WHERE center_id = :id", p, Long.class));
         usage.put("demandes", jdbc.queryForObject("SELECT COUNT(*) FROM filiere_request WHERE center_id = :id", p, Long.class));
         usage.values().removeIf(v -> v == 0L);
         return usage;

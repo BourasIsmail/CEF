@@ -366,15 +366,21 @@ class OrganizationApiIT extends AbstractApiIT {
     }
 
     @Test
-    void usedCenterCannotBeDeletedButNewOneCan() throws Exception {
+    void centerDeletionDetachesItsFilieres() throws Exception {
         mvc.perform(delete("/api/centers/" + centerId("CAS-01")).with(provincial("0601")))
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("center.in_use"));
 
         String created = create(provincial("0601"), body(communeId("0601", "عين الشق"), "\"buildingType\": \"ONE_FLOOR\""))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
         long id = Long.parseLong(created.replaceAll(".*?\"id\":(\\d+).*", "$1"));
+        long filiere = filiereId("PAST");
+        jdbc.update("INSERT INTO center_filiere (center_id, filiere_id) VALUES (?, ?)", id, filiere);
         mvc.perform(delete("/api/centers/" + id).with(provincial("0601"))).andExpect(status().isNoContent());
         mvc.perform(get("/api/centers/" + id).with(admin())).andExpect(status().isNotFound());
+        org.junit.jupiter.api.Assertions.assertEquals(0L, jdbc.queryForObject(
+                "SELECT COUNT(*) FROM center_filiere WHERE center_id = ?", Long.class, id));
+        org.junit.jupiter.api.Assertions.assertEquals(1L, jdbc.queryForObject(
+                "SELECT COUNT(*) FROM filiere WHERE id = ?", Long.class, filiere));
     }
 
     @Test
