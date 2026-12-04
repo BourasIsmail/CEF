@@ -295,9 +295,12 @@ class BeneficiaryApiIT extends AbstractApiIT {
     }
 
     @Test
-    void beneficiaryWithResultsCannotBeDeleted() throws Exception {
-        mvc.perform(delete("/api/beneficiaries/" + beneficiaryId("2025-0001")).with(provincial("0601")))
-                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("beneficiary.has_results"));
+    void beneficiaryWithResultsIsDeletedWithItsGrades() throws Exception {
+        long id = beneficiaryId("2025-0001");
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM exam_session s JOIN enrollment e ON e.id = s.enrollment_id WHERE e.beneficiary_id = ?", Long.class, id)).isPositive();
+        mvc.perform(delete("/api/beneficiaries/" + id).with(provincial("0601"))).andExpect(status().isNoContent());
+        mvc.perform(get("/api/beneficiaries/" + id).with(admin())).andExpect(status().isNotFound());
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM enrollment WHERE beneficiary_id = ?", Long.class, id)).isZero();
     }
 
     @Test

@@ -118,14 +118,10 @@ public class BeneficiaryService {
         return toDetail(b);
     }
 
-    /** Suppression : refusée si des résultats d'examen ou un diplôme existent (on désactive / on garde la trace). */
+    /** Suppression : ses inscriptions, notes et diplômes sont supprimés avec lui. */
     @Transactional
     public void delete(Long id) {
         Beneficiary b = requireManaged(id);
-        if (enrollments.resultsCountOf(id) > 0) {
-            throw new ConflictException("beneficiary.has_results",
-                    "Suppression impossible : le bénéficiaire a des résultats d'examen ou un diplôme");
-        }
         enrollments.deleteAllOf(b);
         audit.deleted(AUDIT_TYPE, b.getId(), AUDIT_TYPE, b.getId(), snapshot(b));
         beneficiaries.delete(b);

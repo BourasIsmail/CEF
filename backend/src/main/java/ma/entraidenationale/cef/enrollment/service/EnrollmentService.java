@@ -219,26 +219,18 @@ public class EnrollmentService {
         enrollments.delete(e);
     }
 
-    /** Supprime toutes les inscriptions d'un bénéficiaire (suppression de sa fiche) ; refusé si résultats ou diplôme. */
+    /** Supprime toutes les inscriptions d'un bénéficiaire (suppression de sa fiche) ; y compris leurs notes et diplômes. */
     @Transactional
     public void deleteAllOf(Beneficiary b) {
+        // les notes (sessions d'examen) et diplômes partent avec le bénéficiaire
+        MapSqlParameterSource p = new MapSqlParameterSource("b", b.getId());
+        jdbc.update("DELETE s FROM exam_session s JOIN enrollment e ON e.id = s.enrollment_id WHERE e.beneficiary_id = :b", p);
+        jdbc.update("DELETE d FROM diploma d JOIN enrollment e ON e.id = d.enrollment_id WHERE e.beneficiary_id = :b", p);
         for (Enrollment e : enrollments.findByBeneficiaryIdOrderBySeasonStartDateDesc(b.getId())) {
-            ensureDeletable(e);
             audit.deleted(AUDIT_TYPE, e.getId(), ROOT_TYPE, b.getId(), snapshot(e));
             enrollments.delete(e);
         }
         enrollments.flush();
-    }
-
-    /** Nombre d'éléments qui empêchent la suppression d'une fiche (résultats d'examen, diplômes). */
-    @Transactional(readOnly = true)
-    public long resultsCountOf(Long beneficiaryId) {
-        MapSqlParameterSource p = new MapSqlParameterSource("b", beneficiaryId);
-        Long sessions = jdbc.queryForObject("""
-                SELECT COUNT(*) FROM exam_session s JOIN enrollment e ON e.id = s.enrollment_id WHERE e.beneficiary_id = :b""", p, Long.class);
-        Long diplomas = jdbc.queryForObject("""
-                SELECT COUNT(*) FROM diploma d JOIN enrollment e ON e.id = d.enrollment_id WHERE e.beneficiary_id = :b""", p, Long.class);
-        return sessions + diplomas;
     }
 
     // ------------------------------------------------------------------ statut déduit des sessions
