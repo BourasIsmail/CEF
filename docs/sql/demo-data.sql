@@ -9,7 +9,7 @@
 -- ============================================================================
 
 -- Saison
-INSERT INTO training_season (label, start_date, end_date, is_current)
+INSERT IGNORE INTO training_season (label, start_date, end_date, is_current)
 VALUES ('2025-2026', '2025-10-01', '2026-09-30', TRUE),
        ('2024-2025', '2024-10-01', '2025-09-30', FALSE);
 SET @season = (SELECT id FROM training_season WHERE label = '2025-2026');
