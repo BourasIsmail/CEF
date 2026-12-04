@@ -171,7 +171,7 @@ INSERT INTO employee (id, provincial_directorate_id, center_id, employee_type, a
  (1, @pd_cas, @c1,  'PEDAGOGICAL',             'ENTRAIDE_NATIONALE', 'نادية الشرقاوي',  'Nadia Charkaoui',     'F', '1985-07-22', 'الدار البيضاء', 'NATIONAL_ID', 'BK120001', 'UNIVERSITY', 'دبلوم تقني متخصص', 'الخياطة والتفصيل', '2008-07-01', 'مكوّن', 'السلم 9', 'M-10482', '2012-03-01', 'ACTIVE'),
  (2, @pd_cas, @c2,  'CENTER_DIRECTOR',         'ENTRAIDE_NATIONALE', 'كريم بنجلون',     'Karim Benjelloun',    'M', '1980-03-11', 'الدار البيضاء', 'NATIONAL_ID', 'BK120002', 'UNIVERSITY', 'إجازة',            'التدبير',          '2003-07-01', 'متصرف', 'السلم 10','M-10517', '2009-09-15', 'ACTIVE'),
  (3, @pd_cas, @c1,  'PEDAGOGICAL',             'ASSOCIATION',        'حفصة الودغيري',   'Hafsa El Ouadghiri',  'F', '1990-11-05', 'المحمدية',      'NATIONAL_ID', 'BK120003', 'UNIVERSITY', 'دبلوم مهني',       'الحلويات',         '2013-07-01', NULL,    NULL,      NULL,      '2016-10-03', 'ACTIVE'),
- (4, @pd_cas, NULL, 'ADMINISTRATIVE'         , 'ENTRAIDE_NATIONALE', 'ثريا الكتاني',    'Soraya El Kettani',   'F', '1983-01-30', 'فاس',           'NATIONAL_ID', 'BK120004', 'UNIVERSITY', 'ماستر',            'علوم التربية',     '2007-07-01', 'منسق',  'السلم 10','M-12755', '2015-11-02', 'ACTIVE'),
+ (4, @pd_cas, NULL, 'ADMINISTRATIVE', 'ENTRAIDE_NATIONALE', 'ثريا الكتاني',    'Soraya El Kettani',   'F', '1983-01-30', 'فاس',           'NATIONAL_ID', 'BK120004', 'UNIVERSITY', 'ماستر',            'علوم التربية',     '2007-07-01', 'متصرف',  'السلم 10','M-12755', '2015-11-02', 'ACTIVE'),
  (5, @pd_cas, @c3,  'GUEST_TRAINER',           'ASSOCIATION',        'رشيد الأزرق',     'Rachid El Azraq',     'M', '1988-05-17', 'الدار البيضاء', 'NATIONAL_ID', 'BK120005', 'VOCATIONAL', 'دبلوم مهني',       'الحلاقة',          '2015-07-01', NULL,    NULL,      NULL,      NULL,         'ACTIVE');
 
 INSERT INTO employee_guest_contract (employee_id, season_id, filiere_id, diploma_year, work_start_date,
@@ -183,7 +183,7 @@ INSERT INTO employee_assignment (employee_id, from_date, to_date, provincial_dir
  (1, '2012-03-01', '2016-09-14', @pd_cas, @c2, 'مكوّنة متدربة', 'قرار 2012/021'),
  (1, '2016-09-15', '2021-08-31', @pd_cas, @c2, 'مكوّنة',        'قرار 2016/087'),
  (1, '2021-09-01', NULL,         @pd_cas, @c1, 'مكوّنة',        'قرار 2021/114'),
- (4, '2015-11-02', NULL,         @pd_cas, NULL,'منسقة تربوية',  'قرار 2015/301');
+ (4, '2015-11-02', NULL,         @pd_cas, NULL,'إطار إداري',   'قرار 2015/301');
 
 INSERT INTO employee_teaching (employee_id, season_id, filiere_id) VALUES
  (1, @season, @f_sew),
