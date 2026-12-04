@@ -106,6 +106,17 @@ export function SessionForm({ bulletin, enrollmentId, type, onClose, inline }: {
     onError: (e) => { if (!applyServerErrors(e, setError)) setFormError(errorText(e, t)); },
   });
 
+  const discard = useMutation({
+    mutationFn: () => api(`/enrollments/${enrollmentId}/sessions/${type}`, { method: "DELETE" }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["beneficiaries"] });
+      qc.invalidateQueries({ queryKey: ["bulletin"] });
+      qc.invalidateQueries({ queryKey: ["dashboard"] });
+      onClose();
+    },
+    onError: (e) => setFormError(errorText(e, t)),
+  });
+
   const gradeRule = { validate: (x: string) => x === "" || (Number(x) >= 0 && Number(x) <= 20) || "0 – 20" };
   const absent = !!v.absent;
 
@@ -141,6 +152,10 @@ export function SessionForm({ bulletin, enrollmentId, type, onClose, inline }: {
 
       {formError && <p role="alert" className="rounded-lg bg-danger-50 px-3 py-2 text-sm text-danger">{formError}</p>}
       <div className="flex justify-end gap-2">
+        {existing && (
+          <Button variant="secondary" loading={discard.isPending}
+            onClick={() => { if (window.confirm(t("common.delete") + " ؟")) discard.mutate(); }}>{t("common.delete")}</Button>
+        )}
         {!inline && <Button variant="secondary" onClick={onClose}>{t("common.cancel")}</Button>}
         <Button type="submit" loading={save.isPending}>{t("common.save")}</Button>
       </div>
