@@ -9,6 +9,10 @@ spring:
     password: ${DB_PASSWORD}
     hikari:
       maximum-pool-size: ${DB_POOL_SIZE:10}
+      # MySQL externe / pare-feu qui coupent les connexions inactives : on renouvelle avant eux
+      max-lifetime: ${DB_MAX_LIFETIME_MS:300000}
+      keepalive-time: ${DB_KEEPALIVE_MS:120000}
+      connection-timeout: 10000
   jpa:
     open-in-view: false
     hibernate:
