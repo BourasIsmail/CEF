@@ -46,7 +46,7 @@ erDiagram
 | Sujet | Décision |
 |---|---|
 | **Hiérarchie** | Région → Province → Commune → Centre. La FK composite `center(commune_id, provincial_directorate_id)` interdit une commune d'une autre province. |
-| **Situation sociale** (multi-choix) | `is_vulnerable`, `disability_type`, `migration_status`, `other_social_situation_text` sur `beneficiary`. Un champ non `NULL` = la personne appartient à la catégorie. |
+| **Situation sociale** (multi-choix) | `is_vulnerable`, `disability_type`, `migration_status`, `is_vulnerable_woman`, `other_category_text` (« أخرى » à préciser, compte dans « باقي الفئات ») sur `beneficiary`. Précisions « autre » : `id_document_other_text`, `origin_country_other_text` (pays d'origine = `OTHER`). Types d'espaces des centres : 19 (V15). Un champ non `NULL` = la personne appartient à la catégorie. |
 | **Catégorie statistique** | Colonne générée `beneficiary.stat_category` : MIGRANT > DISABLED > OTHER > REMAINING (voir `statistics-rules.md`). |
 | **Âge** | Jamais stocké : calculé depuis `birth_date`. |
 | **Inscription** | Une par bénéficiaire et par saison. FK composite `(center_id, filiere_id)` → `center_filiere` : on ne s'inscrit qu'à une filière assignée au centre. |

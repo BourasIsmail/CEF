@@ -56,8 +56,9 @@ export default function BeneficiaryDetailPage() {
   const social = [
     b.vulnerable && t("ben.field.vulnerable"),
     b.disabilityType && `${t("ben.field.disability")} (${label("DisabilityType", b.disabilityType)}${b.disabilityOtherText ? `: ${b.disabilityOtherText}` : ""})`,
-    b.migrationStatus && `${t("ben.field.migrant")} (${label("MigrationStatus", b.migrationStatus)}${b.migrationOtherText ? `: ${b.migrationOtherText}` : ""}${b.originCountry ? ` — ${countryName(b.originCountry, locale)}` : ""})`,
+    b.migrationStatus && `${t("ben.field.migrant")} (${label("MigrationStatus", b.migrationStatus)}${b.migrationOtherText ? `: ${b.migrationOtherText}` : ""}${b.originCountry ? ` — ${b.originCountry === "OTHER" ? (b.originCountryOtherText ?? "") : countryName(b.originCountry, locale)}` : ""})`,
     b.vulnerableWoman && t("ben.cat.vulnerableWoman"),
+    b.otherCategoryText && `${t("ben.cat.other")}: ${b.otherCategoryText}`,
   ].filter(Boolean) as string[];
 
   const statusTone = { ENROLLED: "bg-blue-50 text-blue-800", DEPARTED: "bg-warn-50 text-warn", GRADUATED: "bg-ok-50 text-ok", FAILED: "bg-danger-50 text-danger", ABSENT: "bg-surface text-muted" } as const;
@@ -123,7 +124,7 @@ export default function BeneficiaryDetailPage() {
               <Info label={t("ben.field.gender")}>{label("Gender", b.gender)}</Info>
               <Info label={t("ben.field.birthDate")}>{date(b.birthDate)} ({num(b.age)})</Info>
               <Info label={t("ben.field.birthPlace")}>{b.birthPlace}</Info>
-              <Info label={t("ben.field.idType")}>{b.idDocumentType ? `${label("IdDocumentType", b.idDocumentType)} ${b.idDocumentNumber ?? ""}` : ""}</Info>
+              <Info label={t("ben.field.idType")}>{b.idDocumentType ? `${label("IdDocumentType", b.idDocumentType)}${b.idDocumentOtherText ? `: ${b.idDocumentOtherText}` : ""} ${b.idDocumentNumber ?? ""}` : ""}</Info>
               <Info label={t("ben.field.phone")}><span className="ltr-field inline-block">{b.phone}</span></Info>
               <Info label={t("ben.field.education")}>{b.educationLevel ? label("EducationLevel", b.educationLevel) : ""}</Info>
               <Info label={t("ben.field.address")}>{b.address}</Info>

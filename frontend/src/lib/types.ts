@@ -156,11 +156,11 @@ export interface BeneficiaryDetail {
   id: number; centerId: number; centerNameAr: string; provincialDirectorateId: number; regionalDirectorateId: number;
   rankNumber: number; registrationNumber: string; registrationDate: string; gender: Gender;
   fullNameAr: string; fullNameFr?: string; birthDate: string; age: number; birthPlace?: string;
-  idDocumentType?: string; idDocumentNumber?: string; address?: string; phone?: string;
+  idDocumentType?: string; idDocumentOtherText?: string; idDocumentNumber?: string; address?: string; phone?: string;
   educationLevel?: string; familyStatus?: string; familyStatusOtherText?: string; additionalInfo?: string;
   vulnerable: boolean; disabilityType?: string; disabilityOtherText?: string;
-  migrationStatus?: string; migrationOtherText?: string; originCountry?: string;
-  vulnerableWoman: boolean; category: StatCategory;
+  migrationStatus?: string; migrationOtherText?: string; originCountry?: string; originCountryOtherText?: string;
+  vulnerableWoman: boolean; otherCategoryText?: string; category: StatCategory;
   enrollments: EnrollmentView[]; createdAt: string; updatedAt: string; createdBy?: string; updatedBy?: string;
 }
 

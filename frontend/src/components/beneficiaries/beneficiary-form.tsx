@@ -22,17 +22,17 @@ const ID_TYPES = ["NATIONAL_ID", "PASSPORT", "RESIDENCE_CARD", "BIRTH_CERTIFICAT
 const LEVELS = ["NONE", "PRIMARY", "LOWER_SECONDARY", "UPPER_SECONDARY", "BACCALAUREATE", "UNIVERSITY", "VOCATIONAL", "OTHER"] as const;
 const FAMILY = ["SINGLE", "MARRIED", "DIVORCED", "WIDOWED", "OTHER"] as const;
 const DISABILITIES = ["MOTOR", "AUDITORY", "VISUAL", "INTELLECTUAL", "MULTIPLE", "OTHER"] as const;
-const MIGRATIONS = ["REGULAR", "IRREGULAR", "REFUGEE", "ASYLUM_SEEKER", "IRREGULAR_MIGRATION_SITUATION", "OTHER"] as const;
+const MIGRATIONS = ["REGULAR", "IRREGULAR", "REFUGEE", "ASYLUM_SEEKER", "OTHER"] as const;
 const STATUSES: EnrollmentStatus[] = ["ENROLLED", "DEPARTED", "GRADUATED", "FAILED", "ABSENT"];
-type Cat = "vulnerable" | "disability" | "migrant" | "vulnerableWoman";
+type Cat = "vulnerable" | "disability" | "migrant" | "vulnerableWoman" | "other";
 
 interface Values {
   centerId: string; registrationNumber: string; registrationDate: string; gender: "M" | "F" | "";
   fullNameAr: string; fullNameFr: string; birthDate: string; birthPlace: string;
-  idDocumentType: string; idDocumentNumber: string; phone: string; address: string; educationLevel: string; additionalInfo: string;
+  idDocumentType: string; idDocumentOtherText: string; idDocumentNumber: string; phone: string; address: string; educationLevel: string; additionalInfo: string;
   familyStatus: string; familyStatusOtherText: string;
   categories: Cat[]; disabilityType: string; disabilityOtherText: string;
-  migrationStatus: string; migrationOtherText: string; originCountry: string;
+  migrationStatus: string; migrationOtherText: string; originCountry: string; originCountryOtherText: string; otherCategoryText: string;
   seasonId: string; filiereId: string; startDate: string; examDate: string;
   diplomaSerial: string; diplomaReceived: string; diplomaInfo: string;
 }
@@ -50,14 +50,15 @@ function initial(b: BeneficiaryDetail | undefined, e: EnrollmentView | undefined
   if (b?.disabilityType) categories.push("disability");
   if (b?.migrationStatus) categories.push("migrant");
   if (b?.vulnerableWoman) categories.push("vulnerableWoman");
+  if (b?.otherCategoryText) categories.push("other");
   return {
     centerId: b ? String(b.centerId) : "", registrationNumber: b?.registrationNumber ?? "", registrationDate: b?.registrationDate ?? today(),
     gender: b?.gender ?? "", fullNameAr: b?.fullNameAr ?? "", fullNameFr: b?.fullNameFr ?? "", birthDate: b?.birthDate ?? "", birthPlace: b?.birthPlace ?? "",
-    idDocumentType: b?.idDocumentType ?? "", idDocumentNumber: b?.idDocumentNumber ?? "", phone: b?.phone ?? "", address: b?.address ?? "",
+    idDocumentType: b?.idDocumentType ?? "", idDocumentOtherText: b?.idDocumentOtherText ?? "", idDocumentNumber: b?.idDocumentNumber ?? "", phone: b?.phone ?? "", address: b?.address ?? "",
     educationLevel: b?.educationLevel ?? "", additionalInfo: b?.additionalInfo ?? "",
     familyStatus: b?.familyStatus ?? "", familyStatusOtherText: b?.familyStatusOtherText ?? "",
     categories, disabilityType: b?.disabilityType ?? "", disabilityOtherText: b?.disabilityOtherText ?? "",
-    migrationStatus: b?.migrationStatus ?? "", migrationOtherText: b?.migrationOtherText ?? "", originCountry: b?.originCountry ?? "",
+    migrationStatus: b?.migrationStatus ?? "", migrationOtherText: b?.migrationOtherText ?? "", originCountry: b?.originCountry ?? "", originCountryOtherText: b?.originCountryOtherText ?? "", otherCategoryText: b?.otherCategoryText ?? "",
     seasonId: e ? String(e.seasonId) : "", filiereId: e ? String(e.filiereId) : "", startDate: e?.startDate ?? today(), examDate: e?.examDate ?? "",
     diplomaSerial: e?.diploma?.serialNumber ?? "", diplomaReceived: e?.diploma?.receivedDate ?? "", diplomaInfo: e?.diploma?.additionalInfo ?? "",
   };
@@ -125,7 +126,7 @@ export function BeneficiaryForm({ beneficiary }: { beneficiary?: BeneficiaryDeta
       const body = {
         centerId: Number(f.centerId), registrationNumber: f.registrationNumber || undefined, registrationDate: f.registrationDate, gender: f.gender,
         fullNameAr: f.fullNameAr, fullNameFr: f.fullNameFr || undefined, birthDate: f.birthDate, birthPlace: f.birthPlace || undefined,
-        idDocumentType: f.idDocumentType || undefined, idDocumentNumber: f.idDocumentNumber || undefined,
+        idDocumentType: f.idDocumentType || undefined, idDocumentOtherText: f.idDocumentType === "OTHER" ? f.idDocumentOtherText : undefined, idDocumentNumber: f.idDocumentNumber || undefined,
         address: f.address || undefined, phone: f.phone || undefined, educationLevel: f.educationLevel || undefined,
         familyStatus: f.familyStatus || undefined, familyStatusOtherText: f.familyStatus === "OTHER" ? f.familyStatusOtherText : undefined,
         additionalInfo: f.additionalInfo || undefined,
@@ -135,6 +136,8 @@ export function BeneficiaryForm({ beneficiary }: { beneficiary?: BeneficiaryDeta
         migrationStatus: mig ? f.migrationStatus || undefined : undefined,
         migrationOtherText: mig && f.migrationStatus === "OTHER" ? f.migrationOtherText : undefined,
         originCountry: mig ? f.originCountry || undefined : undefined,
+        originCountryOtherText: mig && f.originCountry === "OTHER" ? f.originCountryOtherText : undefined,
+        otherCategoryText: c.includes("other") ? f.otherCategoryText : undefined,
         vulnerableWoman: c.includes("vulnerableWoman"),
         enrollment: !beneficiary ? enrollmentBody : undefined,
       };
@@ -182,7 +185,6 @@ export function BeneficiaryForm({ beneficiary }: { beneficiary?: BeneficiaryDeta
 
       <NumberedSection id="p1" num={1} title={sections[0].title}>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-12">
-          <Field className="sm:col-span-1 lg:col-span-3" label={t("ben.field.rank")}><Input disabled readOnly value={beneficiary ? num(beneficiary.rankNumber) : t("ben.rank.auto")} /></Field>
           <Field className="sm:col-span-1 lg:col-span-3" label={t("ben.field.reg")} hint={beneficiary ? undefined : t("ben.field.regHint")} error={err("registrationNumber")}><Input className="ltr-field" {...register("registrationNumber")} /></Field>
           <Field className="sm:col-span-1 lg:col-span-3" label={t("ben.field.regDate")} required error={err("registrationDate")}><Input type="date" className="ltr-field" invalid={!!errors.registrationDate} {...register("registrationDate", required)} /></Field>
           <Field className="sm:col-span-1 lg:col-span-3" label={t("ben.field.gender")} required error={err("gender")}>
@@ -203,6 +205,12 @@ export function BeneficiaryForm({ beneficiary }: { beneficiary?: BeneficiaryDeta
               {ID_TYPES.map((x) => <option key={x} value={x}>{label("IdDocumentType", x)}</option>)}
             </Select>
           </Field>
+          {v.idDocumentType === "OTHER" && (
+            <Field className="lg:col-span-3" label={t("ben.field.idOther")} required error={err("idDocumentOtherText")}>
+              <Input invalid={!!errors.idDocumentOtherText} placeholder={t("ben.field.specify")}
+                {...register("idDocumentOtherText", { validate: (x) => v.idDocumentType !== "OTHER" || !!x.trim() || t("common.required") })} />
+            </Field>
+          )}
           <Field className="lg:col-span-3" label={t("ben.field.idNumber")}><Input className="ltr-field" {...register("idDocumentNumber")} /></Field>
           <Field className="lg:col-span-3" label={t("ben.field.phone")}><Input type="tel" className="ltr-field" {...register("phone")} /></Field>
           <Field label={t("ben.field.address")} className="lg:col-span-8"><Input {...register("address")} /></Field>
@@ -230,6 +238,13 @@ export function BeneficiaryForm({ beneficiary }: { beneficiary?: BeneficiaryDeta
           options={[
             { value: "vulnerable", label: t("ben.cat.vulnerable") }, { value: "disability", label: t("ben.cat.disability") },
             { value: "migrant", label: t("ben.cat.migrant") }, { value: "vulnerableWoman", label: t("ben.cat.vulnerableWoman") },
+            {
+              value: "other", label: t("ben.cat.other"),
+              extra: cats.includes("other") ? (
+                <Input className="w-48" aria-label={t("ben.cat.other")} placeholder={t("ben.field.specify")} invalid={!!errors.otherCategoryText}
+                  {...register("otherCategoryText", { validate: (y) => !cats.includes("other") || !!y.trim() || t("common.required") })} />
+              ) : undefined,
+            },
           ]} />
         <OptionField control={control} name="disabilityType" legend={t("ben.legend.disability")} disabled={!cats.includes("disability")}
           options={DISABILITIES.map((x) => ({
@@ -252,8 +267,15 @@ export function BeneficiaryForm({ beneficiary }: { beneficiary?: BeneficiaryDeta
             <Select disabled={!cats.includes("migrant")} {...register("originCountry")}>
               <option value="">{t("common.select")}</option>
               {countryOptions.map((c) => <option key={c.code} value={c.code}>{locale === "ar" ? c.ar : c.fr}</option>)}
+              <option value="OTHER">{t("ben.origin.other")}</option>
             </Select>
           </Field>
+          {cats.includes("migrant") && v.originCountry === "OTHER" && (
+            <Field label={t("ben.field.originOther")} required error={err("originCountryOtherText")}>
+              <Input invalid={!!errors.originCountryOtherText} placeholder={t("ben.field.specify")}
+                {...register("originCountryOtherText", { validate: (x) => v.originCountry !== "OTHER" || !!x.trim() || t("common.required") })} />
+            </Field>
+          )}
         </div>
       </NumberedSection>
 

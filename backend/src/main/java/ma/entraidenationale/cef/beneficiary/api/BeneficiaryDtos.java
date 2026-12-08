@@ -45,6 +45,7 @@ public final class BeneficiaryDtos {
             @NotNull @Past LocalDate birthDate,
             @Size(max = 150) String birthPlace,
             IdDocumentType idDocumentType,
+            @Size(max = 255) String idDocumentOtherText,
             @Size(max = 50) String idDocumentNumber,
             @Size(max = 300) String address,
             @Size(max = 30) String phone,
@@ -58,7 +59,9 @@ public final class BeneficiaryDtos {
             MigrationStatus migrationStatus,
             @Size(max = 255) String migrationOtherText,
             @Size(max = 100) String originCountry,
+            @Size(max = 255) String originCountryOtherText,
             Boolean vulnerableWoman,
+            @Size(max = 255) String otherCategoryText,
             @Valid EnrollmentRequest enrollment) {
     }
 
@@ -80,11 +83,11 @@ public final class BeneficiaryDtos {
             Long id, Long centerId, String centerNameAr, Long provincialDirectorateId, Long regionalDirectorateId,
             int rankNumber, String registrationNumber, LocalDate registrationDate, Gender gender,
             String fullNameAr, String fullNameFr, LocalDate birthDate, int age, String birthPlace,
-            IdDocumentType idDocumentType, String idDocumentNumber, String address, String phone,
+            IdDocumentType idDocumentType, String idDocumentOtherText, String idDocumentNumber, String address, String phone,
             EducationLevel educationLevel, FamilyStatus familyStatus, String familyStatusOtherText, String additionalInfo,
             boolean vulnerable, DisabilityType disabilityType, String disabilityOtherText,
-            MigrationStatus migrationStatus, String migrationOtherText, String originCountry,
-            boolean vulnerableWoman, StatCategory category,
+            MigrationStatus migrationStatus, String migrationOtherText, String originCountry, String originCountryOtherText,
+            boolean vulnerableWoman, String otherCategoryText, StatCategory category,
             List<EnrollmentView> enrollments,
             Instant createdAt, Instant updatedAt, String createdBy, String updatedBy) {
     }

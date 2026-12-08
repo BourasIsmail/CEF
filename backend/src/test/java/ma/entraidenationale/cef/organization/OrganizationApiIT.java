@@ -397,7 +397,7 @@ class OrganizationApiIT extends AbstractApiIT {
     @Test
     void referenceListsAreAvailable() throws Exception {
         mvc.perform(get("/api/space-types").with(provincial("0601")))
-                .andExpect(jsonPath("$", hasSize(13))).andExpect(jsonPath("$[12].requiresSpecification").value(true));
+                .andExpect(jsonPath("$", hasSize(19))).andExpect(jsonPath("$[18].requiresSpecification").value(true));
         mvc.perform(get("/api/partner-types").with(provincial("0601")))
                 .andExpect(jsonPath("$", hasSize(23))).andExpect(jsonPath("$[16].requiresSpecification").value(true));
         mvc.perform(get("/api/land-providers").with(provincial("0601")))

@@ -226,6 +226,13 @@ class BeneficiaryApiIT extends AbstractApiIT {
                 .andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("beneficiary.disability_text_required"));
         create(provincial("0601"), body(c, "\"migrationStatus\": \"OTHER\""))
                 .andExpect(jsonPath("$.code").value("beneficiary.migration_text_required"));
+        create(provincial("0601"), body(c, "\"idDocumentType\": \"OTHER\""))
+                .andExpect(jsonPath("$.code").value("beneficiary.id_document_text_required"));
+        create(provincial("0601"), body(c, "\"migrationStatus\": \"REFUGEE\", \"originCountry\": \"OTHER\""))
+                .andExpect(jsonPath("$.code").value("beneficiary.origin_country_text_required"));
+        create(provincial("0601"), body(c, "\"idDocumentType\": \"OTHER\", \"idDocumentOtherText\": \"carte consulaire\", \"otherCategoryText\": \"orphelin\""))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.idDocumentOtherText").value("carte consulaire"))
+                .andExpect(jsonPath("$.otherCategoryText").value("orphelin")).andExpect(jsonPath("$.category").value("REMAINING"));
         create(provincial("0601"), body(c, "\"familyStatus\": \"OTHER\""))
                 .andExpect(jsonPath("$.code").value("beneficiary.family_status_text_required"));
         create(provincial("0601"), body(c, "\"disabilityType\": \"OTHER\", \"disabilityOtherText\": \"متلازمة نادرة\""))

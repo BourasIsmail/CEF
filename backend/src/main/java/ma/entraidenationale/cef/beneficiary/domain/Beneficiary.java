@@ -70,6 +70,9 @@ public class Beneficiary extends AuditedEntity {
     @Column(name = "id_document_type", length = 30)
     private IdDocumentType idDocumentType;
 
+    @Column(name = "id_document_other_text", length = 255)
+    private String idDocumentOtherText;
+
     @Column(name = "id_document_number", length = 50)
     private String idDocumentNumber;
 
@@ -118,6 +121,13 @@ public class Beneficiary extends AuditedEntity {
 
     @Column(name = "origin_country", length = 100)
     private String originCountry;
+
+    @Column(name = "origin_country_other_text", length = 255)
+    private String originCountryOtherText;
+
+    /** فئة أخرى (à préciser) : texte non nul = catégorie cochée ; compte dans « باقي الفئات ». */
+    @Column(name = "other_category_text", length = 255)
+    private String otherCategoryText;
 
     /** امرأة في وضعية هشة (catégorie statistique « OTHER »). */
     @Column(name = "is_vulnerable_woman", nullable = false)

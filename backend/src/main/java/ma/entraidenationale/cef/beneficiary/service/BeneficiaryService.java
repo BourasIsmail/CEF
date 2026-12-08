@@ -21,6 +21,7 @@ import ma.entraidenationale.cef.beneficiary.domain.BeneficiaryRepository;
 import ma.entraidenationale.cef.beneficiary.domain.DisabilityType;
 import ma.entraidenationale.cef.beneficiary.domain.FamilyStatus;
 import ma.entraidenationale.cef.beneficiary.domain.MigrationStatus;
+import ma.entraidenationale.cef.beneficiary.domain.IdDocumentType;
 import ma.entraidenationale.cef.common.BusinessRuleException;
 import ma.entraidenationale.cef.common.ConflictException;
 import ma.entraidenationale.cef.common.NotFoundException;
@@ -179,6 +180,8 @@ public class BeneficiaryService {
         b.setBirthDate(req.birthDate());
         b.setBirthPlace(blankToNull(req.birthPlace()));
         b.setIdDocumentType(req.idDocumentType());
+        b.setIdDocumentOtherText(requireTextWhenOther(req.idDocumentType() == IdDocumentType.OTHER,
+                req.idDocumentOtherText(), "beneficiary.id_document_text_required", "Précisez le type de pièce d'identité"));
         b.setIdDocumentNumber(blankToNull(req.idDocumentNumber()));
         b.setAddress(blankToNull(req.address()));
         b.setPhone(blankToNull(req.phone()));
@@ -199,6 +202,9 @@ public class BeneficiaryService {
         b.setMigrationOtherText(requireTextWhenOther(req.migrationStatus() == MigrationStatus.OTHER,
                 req.migrationOtherText(), "beneficiary.migration_text_required", "Précisez la situation de migration"));
         b.setOriginCountry(req.migrationStatus() == null ? null : blankToNull(req.originCountry()));
+        b.setOriginCountryOtherText(requireTextWhenOther(req.migrationStatus() != null && "OTHER".equals(req.originCountry()),
+                req.originCountryOtherText(), "beneficiary.origin_country_text_required", "Précisez le pays d'origine"));
+        b.setOtherCategoryText(blankToNull(req.otherCategoryText()));
         b.setVulnerableWoman(Boolean.TRUE.equals(req.vulnerableWoman()));
     }
 
@@ -219,11 +225,11 @@ public class BeneficiaryService {
                 c.getProvincialDirectorate().getId(), c.getProvincialDirectorate().getRegionalDirectorate().getId(),
                 b.getRankNumber(), b.getRegistrationNumber(), b.getRegistrationDate(), b.getGender(),
                 b.getFullNameAr(), b.getFullNameFr(), b.getBirthDate(), b.ageAt(LocalDate.now()), b.getBirthPlace(),
-                b.getIdDocumentType(), b.getIdDocumentNumber(), b.getAddress(), b.getPhone(),
+                b.getIdDocumentType(), b.getIdDocumentOtherText(), b.getIdDocumentNumber(), b.getAddress(), b.getPhone(),
                 b.getEducationLevel(), b.getFamilyStatus(), b.getFamilyStatusOtherText(), b.getAdditionalInfo(),
                 b.isVulnerable(), b.getDisabilityType(), b.getDisabilityOtherText(),
-                b.getMigrationStatus(), b.getMigrationOtherText(), b.getOriginCountry(),
-                b.isVulnerableWoman(), b.statCategory(),
+                b.getMigrationStatus(), b.getMigrationOtherText(), b.getOriginCountry(), b.getOriginCountryOtherText(),
+                b.isVulnerableWoman(), b.getOtherCategoryText(), b.statCategory(),
                 enrollments.viewsOf(b.getId()),
                 b.getCreatedAt(), b.getUpdatedAt(), b.getCreatedBy(), b.getUpdatedBy());
     }
@@ -252,6 +258,9 @@ public class BeneficiaryService {
         m.put("migrationStatus", b.getMigrationStatus() == null ? null : b.getMigrationStatus().name());
         m.put("migrationOtherText", b.getMigrationOtherText());
         m.put("originCountry", b.getOriginCountry());
+        m.put("originCountryOtherText", b.getOriginCountryOtherText());
+        m.put("otherCategoryText", b.getOtherCategoryText());
+        m.put("idDocumentOtherText", b.getIdDocumentOtherText());
         m.put("vulnerableWoman", b.isVulnerableWoman());
         m.put("additionalInfo", b.getAdditionalInfo());
         return m;
