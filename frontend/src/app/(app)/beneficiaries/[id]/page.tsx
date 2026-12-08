@@ -113,8 +113,6 @@ export default function BeneficiaryDetailPage() {
           ))}
         </div>
 
-        {latest && <EnrollmentResults enrollment={latest} writer={writer} />}
-
         <h2 className="pt-4 text-xl font-bold">{t("ben.detail.file")}</h2>
         <div className="grid gap-6 lg:grid-cols-2">
           <Card title={t("ben.section.personal")}>
@@ -141,6 +139,13 @@ export default function BeneficiaryDetailPage() {
         </div>
 
         <EnrollmentSection beneficiary={b} writer={writer} />
+
+        {latest && (
+          <>
+            <h2 className="pt-4 text-xl font-bold">{t("ben.section.results")}</h2>
+            <EnrollmentResults enrollment={latest} writer={writer} />
+          </>
+        )}
 
         {writer && <div><Button variant="danger" icon={<Trash2 className="size-4" />} onClick={() => setDeleting(true)}>{t("common.delete")}</Button></div>}
 
