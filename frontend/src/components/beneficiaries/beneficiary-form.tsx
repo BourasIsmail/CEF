@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
@@ -14,8 +14,9 @@ import { COUNTRIES } from "@/lib/countries";
 import { errorText } from "@/lib/errors";
 import { applyServerErrors } from "@/lib/form";
 import { useI18n, type MessageKey } from "@/lib/i18n";
-import { useCentersOptions } from "@/lib/queries";
-import type { BeneficiaryDetail, StatCategory } from "@/lib/types";
+import { useMe } from "@/lib/auth";
+import { useCentersOptions, useProvinces, useSeasons } from "@/lib/queries";
+import type { BeneficiaryDetail, CenterFiliere, EnrollmentView, StatCategory } from "@/lib/types";
 
 const ID_TYPES = ["NATIONAL_ID", "PASSPORT", "RESIDENCE_CARD", "BIRTH_CERTIFICATE", "OTHER"] as const;
 const LEVELS = ["NONE", "PRIMARY", "LOWER_SECONDARY", "UPPER_SECONDARY", "BACCALAUREATE", "UNIVERSITY", "VOCATIONAL", "OTHER"] as const;
@@ -25,17 +26,23 @@ const MIGRATIONS = ["REGULAR", "IRREGULAR", "REFUGEE", "ASYLUM_SEEKER", "OTHER"]
 type Cat = "vulnerable" | "disability" | "migrant" | "vulnerableWoman" | "other";
 
 interface Values {
-  centerId: string; registrationNumber: string; registrationDate: string; gender: "M" | "F" | "";
+  provinceId: string; centerId: string; registrationNumber: string; registrationDate: string; gender: "M" | "F" | "";
   fullNameAr: string; fullNameFr: string; birthDate: string; birthPlace: string;
   idDocumentType: string; idDocumentOtherText: string; idDocumentNumber: string; phone: string; address: string; educationLevel: string; additionalInfo: string;
   familyStatus: string; familyStatusOtherText: string;
   categories: Cat[]; disabilityType: string; disabilityOtherText: string;
   migrationStatus: string; migrationOtherText: string; originCountry: string; originCountryOtherText: string; otherCategoryText: string;
+  seasonId: string; filiereId: string; startDate: string;
 }
 
 const today = () => new Date().toISOString().slice(0, 10);
 
-function initial(b: BeneficiaryDetail | undefined): Values {
+/** L'inscription modifiable depuis le formulaire : la plus récente. */
+function latestEnrollment(b?: BeneficiaryDetail): EnrollmentView | undefined {
+  return b ? [...b.enrollments].sort((x, y) => y.startDate.localeCompare(x.startDate))[0] : undefined;
+}
+
+function initial(b: BeneficiaryDetail | undefined, e: EnrollmentView | undefined, provinceId?: number): Values {
   const categories: Cat[] = [];
   if (b?.vulnerable) categories.push("vulnerable");
   if (b?.disabilityType) categories.push("disability");
@@ -43,13 +50,14 @@ function initial(b: BeneficiaryDetail | undefined): Values {
   if (b?.vulnerableWoman) categories.push("vulnerableWoman");
   if (b?.otherCategoryText) categories.push("other");
   return {
-    centerId: b ? String(b.centerId) : "", registrationNumber: b?.registrationNumber ?? "", registrationDate: b?.registrationDate ?? today(),
+    provinceId: b ? String(b.provincialDirectorateId) : provinceId ? String(provinceId) : "", centerId: b ? String(b.centerId) : "", registrationNumber: b?.registrationNumber ?? "", registrationDate: b?.registrationDate ?? today(),
     gender: b?.gender ?? "", fullNameAr: b?.fullNameAr ?? "", fullNameFr: b?.fullNameFr ?? "", birthDate: b?.birthDate ?? "", birthPlace: b?.birthPlace ?? "",
     idDocumentType: b?.idDocumentType ?? "", idDocumentOtherText: b?.idDocumentOtherText ?? "", idDocumentNumber: b?.idDocumentNumber ?? "", phone: b?.phone ?? "", address: b?.address ?? "",
     educationLevel: b?.educationLevel ?? "", additionalInfo: b?.additionalInfo ?? "",
     familyStatus: b?.familyStatus ?? "", familyStatusOtherText: b?.familyStatusOtherText ?? "",
     categories, disabilityType: b?.disabilityType ?? "", disabilityOtherText: b?.disabilityOtherText ?? "",
     migrationStatus: b?.migrationStatus ?? "", migrationOtherText: b?.migrationOtherText ?? "", originCountry: b?.originCountry ?? "", originCountryOtherText: b?.originCountryOtherText ?? "", otherCategoryText: b?.otherCategoryText ?? "",
+    seasonId: e ? String(e.seasonId) : "", filiereId: e ? String(e.filiereId) : "", startDate: e?.startDate ?? today(),
   };
 }
 
@@ -81,19 +89,32 @@ export function BeneficiaryForm({ beneficiary }: { beneficiary?: BeneficiaryDeta
   const toast = useToast();
   const qc = useQueryClient();
   const [formError, setFormError] = useState<string>();
-  const centers = useCentersOptions();
+  const me = useMe();
+  const enrollment = latestEnrollment(beneficiary);
+  const seasons = useSeasons();
 
-  const { register, handleSubmit, control, setError, formState: { errors } } =
-    useForm<Values>({ defaultValues: initial(beneficiary) });
+  const { register, handleSubmit, control, setError, setValue, formState: { errors } } =
+    useForm<Values>({ defaultValues: initial(beneficiary, enrollment, me.provinceId) });
   const v = useWatch({ control });
   const cats = (v.categories ?? []) as Cat[];
   const centerId = v.centerId ?? "";
+  const provinceLocked = me.role === "PROVINCIAL" || !!beneficiary;
+  const provinces = useProvinces(null);
+  const centers = useCentersOptions(v.provinceId ? Number(v.provinceId) : undefined);
+  const filieres = useQuery({
+    queryKey: ["centers", centerId, "filieres"], queryFn: () => api<CenterFiliere[]>(`/centers/${centerId}/filieres`), enabled: !!centerId,
+  });
+  const departed = enrollment?.status === "DEPARTED";
+  const lockedFiliere = !!enrollment && (enrollment.sessions.length > 0 || departed);
 
   const age = ageOf(v.birthDate ?? "");
 
   const save = useMutation({
     mutationFn: async (f: Values) => {
       const c = f.categories as Cat[];
+      const enrollmentBody = f.filiereId
+        ? { filiereId: Number(f.filiereId), seasonId: f.seasonId && !enrollment ? Number(f.seasonId) : undefined, startDate: f.startDate }
+        : undefined;
       const dis = c.includes("disability");
       const mig = c.includes("migrant");
       const body = {
@@ -112,10 +133,15 @@ export function BeneficiaryForm({ beneficiary }: { beneficiary?: BeneficiaryDeta
         originCountryOtherText: mig && f.originCountry === "OTHER" ? f.originCountryOtherText : undefined,
         otherCategoryText: c.includes("other") ? f.otherCategoryText : undefined,
         vulnerableWoman: c.includes("vulnerableWoman"),
+        enrollment: !beneficiary ? enrollmentBody : undefined,
       };
       const saved = beneficiary
         ? await api<BeneficiaryDetail>(`/beneficiaries/${beneficiary.id}`, { method: "PUT", body })
         : await api<BeneficiaryDetail>("/beneficiaries", { method: "POST", body });
+      if (beneficiary && enrollmentBody) {
+        if (enrollment && !departed) await api(`/enrollments/${enrollment.id}`, { method: "PUT", body: { ...enrollmentBody, filiereId: lockedFiliere ? enrollment.filiereId : enrollmentBody.filiereId, examDate: enrollment.examDate ?? undefined } });
+        if (!enrollment) await api(`/beneficiaries/${beneficiary.id}/enrollments`, { method: "POST", body: enrollmentBody });
+      }
       return saved;
     },
     onSuccess: (b) => {
@@ -133,7 +159,7 @@ export function BeneficiaryForm({ beneficiary }: { beneficiary?: BeneficiaryDeta
 
   const required = { required: t("common.required") };
   const err = (k: keyof Values) => errors[k]?.message as string | undefined;
-  const sections = [{ id: "p1", title: t("ben.section.personal") }, { id: "p2", title: t("ben.section.social") }];
+  const sections = [{ id: "p1", title: t("ben.section.personal") }, { id: "p2", title: t("ben.section.social") }, { id: "p3", title: t("ben.section.training") }];
   const countryOptions = COUNTRIES.some((c) => c.code === v.originCountry) || !v.originCountry ? COUNTRIES : [{ code: v.originCountry, ar: v.originCountry, fr: v.originCountry }, ...COUNTRIES];
 
   return (
@@ -143,6 +169,12 @@ export function BeneficiaryForm({ beneficiary }: { beneficiary?: BeneficiaryDeta
 
       <NumberedSection id="p1" num={1} title={sections[0].title}>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-12">
+          <Field className="lg:col-span-3" label={t("ben.field.province")}>
+            <Select disabled={provinceLocked} value={v.provinceId ?? ""} {...register("provinceId", { onChange: () => { setValue("centerId", ""); setValue("filiereId", ""); } })}>
+              <option value="">{t("common.all")}</option>
+              {provinces.data?.map((p) => <option key={p.id} value={p.id}>{name(p)}</option>)}
+            </Select>
+          </Field>
           <Field className="lg:col-span-3" label={t("ben.field.center")} required error={err("centerId")}>
             <Select disabled={!!beneficiary} invalid={!!errors.centerId} {...register("centerId", required)}>
               <option value="">{t("common.select")}</option>
@@ -241,6 +273,26 @@ export function BeneficiaryForm({ beneficiary }: { beneficiary?: BeneficiaryDeta
                 {...register("originCountryOtherText", { validate: (x) => v.originCountry !== "OTHER" || !!x.trim() || t("common.required") })} />
             </Field>
           )}
+        </div>
+      </NumberedSection>
+
+      <NumberedSection id="p3" num={3} title={sections[2].title} tone="muted" banner={t("ben.banner.training")}>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-12">
+          <Field className="lg:col-span-3" label={t("ben.enroll.season")}>
+            <Select disabled={!!enrollment} {...register("seasonId")}>
+              <option value="">{t("ben.enroll.currentSeason")}</option>
+              {seasons.data?.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
+            </Select>
+          </Field>
+          <Field className="lg:col-span-5" label={t("ben.enroll.filiere")} hint={lockedFiliere ? t("ben.enroll.lockedFiliere") : undefined} error={err("filiereId")}>
+            <Select disabled={lockedFiliere || !centerId} {...register("filiereId")}>
+              <option value="">{t("common.select")}</option>
+              {filieres.data?.filter((f) => f.active || f.filiereId === enrollment?.filiereId).map((f) => <option key={f.filiereId} value={f.filiereId}>{name(f)}</option>)}
+            </Select>
+          </Field>
+          <Field className="lg:col-span-4" label={t("ben.enroll.start")} required={!!v.filiereId} error={err("startDate")}>
+            <Input type="date" className="ltr-field" disabled={departed} {...register("startDate", { validate: (x) => !v.filiereId || !!x || t("common.required") })} />
+          </Field>
         </div>
       </NumberedSection>
 
