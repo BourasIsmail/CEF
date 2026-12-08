@@ -205,8 +205,9 @@ Règles :
   historique contigu des affectations (la première affectation est ouverte à la création, à la date d'embauche).
 - **Enseignement** : cadres pédagogiques et formateurs invités seulement ; la filière doit être proposée par le centre ;
   une seule ligne par saison et filière.
-- **Prestations** : réservées au formateur invité, une par saison et filière ; `estimatedAnnualCostMad` = tarif horaire
-  × heures par mois × mois par an.
+- **Prestations** : réservées au formateur invité, une par saison et filière ; `grossSalaryMad` (brut) = tarif horaire
+  × mois par an × heures par mois ; `incomeTaxMad` (IR) = brut × 30 % ; `netSalaryMad` = brut − IR.
+- Fonctions (`employeeType`) : `PEDAGOGICAL`, `CENTER_DIRECTOR`, `ADMINISTRATIVE`, `GUEST_TRAINER`, `AUXILIARY` (عون), `VOLUNTEER` (متطوع), `PEDAGOGICAL_COORDINATOR` (منسق تربوي) ; centre obligatoire sauf `ADMINISTRATIVE`.
 - Suppression d'un agent : ses affectations, enseignements et prestations partent avec lui ; tout est tracé dans l'audit.
 
 ---

@@ -29,7 +29,7 @@ function ChecklistRow({ requestId, slot, editable, onChange }: { requestId?: num
   const toast = useToast();
   const input = useRef<HTMLInputElement>(null);
   const d = slot.document;
-  const typeName = t(`doc.${slot.typeCode}` as MessageKey);
+  const typeName = t(((slot.slots ?? 1) > 1 ? `doc.${slot.typeCode}.${slot.slot ?? 1}` : `doc.${slot.typeCode}`) as MessageKey);
 
   const upload = useMutation({
     mutationFn: (file: File) => {

@@ -43,6 +43,9 @@ public class EmployeeExcelExporter {
             case CENTER_DIRECTOR -> ar ? "مدير المركز" : "Directeur de centre";
             case ADMINISTRATIVE -> ar ? "إداري" : "Administratif";
             case GUEST_TRAINER -> ar ? "مكون مستضاف" : "Formateur invité";
+            case AUXILIARY -> ar ? "عون" : "Agent";
+            case VOLUNTEER -> ar ? "متطوع" : "Bénévole";
+            case PEDAGOGICAL_COORDINATOR -> ar ? "منسق تربوي" : "Coordonnateur pédagogique";
         };
     }
 

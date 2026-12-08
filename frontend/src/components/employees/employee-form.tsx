@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useFieldArray, useForm, useWatch } from "react-hook-form";
+import { SalaryPreview } from "./salary-preview";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select, Textarea } from "@/components/ui/form";
 import { OptionField } from "@/components/ui/option-group";
@@ -17,7 +18,7 @@ import { useI18n, type MessageKey } from "@/lib/i18n";
 import { useCentersOptions, useProvinces, useSeasons } from "@/lib/queries";
 import type { CenterFiliere, EmployeeDetail, FiliereSummary, PageResponse } from "@/lib/types";
 
-const TYPES = ["PEDAGOGICAL", "CENTER_DIRECTOR", "ADMINISTRATIVE", "GUEST_TRAINER"] as const;
+const TYPES = ["PEDAGOGICAL", "CENTER_DIRECTOR", "ADMINISTRATIVE", "GUEST_TRAINER", "AUXILIARY", "VOLUNTEER", "PEDAGOGICAL_COORDINATOR"] as const;
 const STATUSES = ["ENTRAIDE_NATIONALE", "ASSOCIATION", "OTHER_SECTOR", "PROMOTION_NATIONALE", "FOREIGN_VOLUNTEER"] as const;
 const ACTIVITIES = ["ACTIVE", "ON_LEAVE", "SECONDED", "SUSPENDED", "RETIRED"] as const;
 const ID_TYPES = ["NATIONAL_ID", "PASSPORT", "RESIDENCE_CARD", "BIRTH_CERTIFICATE", "OTHER"] as const;
@@ -278,6 +279,7 @@ export function EmployeeForm({ employee }: { employee?: EmployeeDetail }) {
           </Field>
           <Field label={t("hr.guest.countLong")}><Input type="number" min={0} className="ltr-field" disabled={!guest} {...register("gCount")} /></Field>
         </div>
+        <SalaryPreview rate={v.gRate} months={v.gMonths} hours={v.gHours} />
       </NumberedSection>
 
       <section className="space-y-4 rounded-xl border border-dashed border-line bg-white p-6">

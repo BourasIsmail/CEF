@@ -184,7 +184,7 @@ export interface AuditEntry {
 
 // ---------------------------------------------------------------- ressources humaines
 
-export type EmployeeType = "PEDAGOGICAL" | "CENTER_DIRECTOR" | "ADMINISTRATIVE" | "GUEST_TRAINER";
+export type EmployeeType = "PEDAGOGICAL" | "CENTER_DIRECTOR" | "ADMINISTRATIVE" | "GUEST_TRAINER" | "AUXILIARY" | "VOLUNTEER" | "PEDAGOGICAL_COORDINATOR";
 export type AdministrativeStatus = "ENTRAIDE_NATIONALE" | "ASSOCIATION" | "OTHER_SECTOR" | "PROMOTION_NATIONALE" | "FOREIGN_VOLUNTEER";
 export type ActivityStatus = "ACTIVE" | "ON_LEAVE" | "SECONDED" | "SUSPENDED" | "RETIRED";
 
@@ -202,7 +202,7 @@ export interface AssignmentView {
 export interface TeachingView { id: number; seasonId: number; seasonLabel: string; filiereId: number; filiereNameAr: string }
 export interface GuestContractView {
   id: number; seasonId: number; seasonLabel: string; filiereId: number; filiereNameAr: string; diplomaYear?: number; workStartDate?: string;
-  hourlyRateMad?: number; monthsPerYear?: number; hoursPerMonth?: number; beneficiariesCount?: number; estimatedAnnualCostMad?: number;
+  hourlyRateMad?: number; monthsPerYear?: number; hoursPerMonth?: number; beneficiariesCount?: number; grossSalaryMad?: number; incomeTaxMad?: number; netSalaryMad?: number;
 }
 
 export interface EmployeeDetail {

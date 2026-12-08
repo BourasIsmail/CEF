@@ -145,10 +145,14 @@ public final class EmployeeDtos {
             @PositiveOrZero Integer beneficiariesCount) {
     }
 
-    /** {@code estimatedAnnualCostMad} = tarif horaire × heures par mois × mois par an (si les trois sont connus). */
+    /**
+     * {@code grossSalaryMad} (brut) = tarif horaire × mois par an × heures par mois (si les trois sont connus) ;
+     * {@code incomeTaxMad} (IR) = brut × 30 % ; {@code netSalaryMad} = brut − IR.
+     */
     public record GuestContractView(
             Long id, Long seasonId, String seasonLabel, Long filiereId, String filiereNameAr,
             Integer diplomaYear, LocalDate workStartDate, BigDecimal hourlyRateMad, Integer monthsPerYear,
-            BigDecimal hoursPerMonth, Integer beneficiariesCount, BigDecimal estimatedAnnualCostMad) {
+            BigDecimal hoursPerMonth, Integer beneficiariesCount, BigDecimal grossSalaryMad, BigDecimal incomeTaxMad,
+            BigDecimal netSalaryMad) {
     }
 }

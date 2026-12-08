@@ -3,7 +3,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeftRight, Pencil, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
+import { SalaryPreview } from "./salary-preview";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm";
@@ -208,7 +209,9 @@ export function GuestContractsCard({ employee, writer }: { employee: EmployeeDet
               <div><dt className="text-muted">{t("hr.guest.months")}</dt><dd>{c.monthsPerYear ?? "—"}</dd></div>
               <div><dt className="text-muted">{t("hr.guest.hours")}</dt><dd>{c.hoursPerMonth != null ? num(c.hoursPerMonth, 2) : "—"}</dd></div>
               <div><dt className="text-muted">{t("hr.guest.count")}</dt><dd>{c.beneficiariesCount ?? "—"}</dd></div>
-              <div className="sm:col-span-2 lg:col-span-3"><dt className="text-muted">{t("hr.guest.cost")}</dt><dd className="font-semibold">{c.estimatedAnnualCostMad != null ? num(c.estimatedAnnualCostMad, 2) : "—"}</dd></div>
+              <div><dt className="text-muted">{t("hr.guest.gross")}</dt><dd className="font-semibold">{c.grossSalaryMad != null ? num(c.grossSalaryMad, 2) : "—"}</dd></div>
+              <div><dt className="text-muted">{t("hr.guest.tax")}</dt><dd className="font-semibold">{c.incomeTaxMad != null ? num(c.incomeTaxMad, 2) : "—"}</dd></div>
+              <div><dt className="text-muted">{t("hr.guest.net")}</dt><dd className="font-semibold">{c.netSalaryMad != null ? num(c.netSalaryMad, 2) : "—"}</dd></div>
             </dl>
           </div>
         ))}
@@ -232,12 +235,13 @@ function GuestForm({ employee, contract, onClose }: { employee: EmployeeDetail; 
   const seasons = useSeasons();
   const filieres = useEmployeeFilieres(employee);
   const s = (v?: number | string | null) => (v == null ? "" : String(v));
-  const { register, handleSubmit, setError, formState: { errors } } = useForm<GuestValues>({
+  const { register, handleSubmit, setError, control, formState: { errors } } = useForm<GuestValues>({
     defaultValues: {
       seasonId: s(contract?.seasonId), filiereId: s(contract?.filiereId), diplomaYear: s(contract?.diplomaYear), workStartDate: contract?.workStartDate ?? "",
       hourlyRateMad: s(contract?.hourlyRateMad), monthsPerYear: s(contract?.monthsPerYear), hoursPerMonth: s(contract?.hoursPerMonth), beneficiariesCount: s(contract?.beneficiariesCount),
     },
   });
+  const gv = useWatch({ control });
   const n = (x: string) => (x === "" ? undefined : Number(x));
   const save = useMutation({
     mutationFn: (v: GuestValues) => {
@@ -275,6 +279,7 @@ function GuestForm({ employee, contract, onClose }: { employee: EmployeeDetail; 
         <Field label={t("hr.guest.hours")} error={errors.hoursPerMonth?.message}><Input type="number" step="0.01" min={0} className="ltr-field" {...register("hoursPerMonth")} /></Field>
         <Field label={t("hr.guest.count")} error={errors.beneficiariesCount?.message}><Input type="number" min={0} className="ltr-field" {...register("beneficiariesCount")} /></Field>
       </div>
+      <SalaryPreview rate={gv.hourlyRateMad} months={gv.monthsPerYear} hours={gv.hoursPerMonth} />
       {formError && <p role="alert" className="rounded-lg bg-danger-50 px-3 py-2 text-sm text-danger">{formError}</p>}
       <div className="flex justify-end gap-2">
         <Button variant="secondary" onClick={onClose}>{t("common.cancel")}</Button>

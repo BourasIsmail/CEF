@@ -518,6 +518,9 @@ public class EmployeeService {
                 new MapSqlParameterSource("id", employeeId), EmployeeService::contractRow);
     }
 
+    /** Taux d'IR retenu sur le salaire brut du formateur invité (30 %). */
+    private static final BigDecimal INCOME_TAX_RATE = new BigDecimal("0.30");
+
     private GuestContractView contractOf(Long contractId) {
         return jdbc.queryForObject(CONTRACT_SELECT + " WHERE g.id = :id", new MapSqlParameterSource("id", contractId),
                 EmployeeService::contractRow);
@@ -527,11 +530,13 @@ public class EmployeeService {
         BigDecimal rate = rs.getBigDecimal("hourly_rate_mad");
         Integer months = intOrNull(rs, "months_per_year");
         BigDecimal hours = rs.getBigDecimal("hours_per_month");
-        BigDecimal annual = rate == null || months == null || hours == null ? null
+        BigDecimal gross = rate == null || months == null || hours == null ? null
                 : rate.multiply(hours).multiply(BigDecimal.valueOf(months)).setScale(2, RoundingMode.HALF_UP);
+        BigDecimal tax = gross == null ? null : gross.multiply(INCOME_TAX_RATE).setScale(2, RoundingMode.HALF_UP);
+        BigDecimal net = gross == null ? null : gross.subtract(tax);
         return new GuestContractView(rs.getLong("id"), rs.getLong("season_id"), rs.getString("season_label"),
                 rs.getLong("filiere_id"), rs.getString("filiere_name"), intOrNull(rs, "diploma_year"),
-                date(rs, "work_start_date"), rate, months, hours, intOrNull(rs, "beneficiaries_count"), annual);
+                date(rs, "work_start_date"), rate, months, hours, intOrNull(rs, "beneficiaries_count"), gross, tax, net);
     }
 
     private static Map<String, Object> contractSnapshot(GuestContractView v) {

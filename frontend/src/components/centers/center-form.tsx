@@ -358,6 +358,9 @@ function StaffTable({ summary, centerId }: { summary?: StaffSummary; centerId: n
     ["", t("centers.hr.r.adminAssoc"), m("ADMINISTRATIVE", "ASSOCIATION")],
     ["", t("centers.hr.r.adminOther"), m("ADMINISTRATIVE", "OTHER_SECTOR", "PROMOTION_NATIONALE")],
     [t("centers.hr.g.guest"), t("centers.hr.r.guest"), summary?.byType?.GUEST_TRAINER ?? 0],
+    [t("centers.hr.g.other"), t("enum.EmployeeType.PEDAGOGICAL_COORDINATOR"), summary?.byType?.PEDAGOGICAL_COORDINATOR ?? 0],
+    ["", t("enum.EmployeeType.AUXILIARY"), summary?.byType?.AUXILIARY ?? 0],
+    ["", t("enum.EmployeeType.VOLUNTEER"), summary?.byType?.VOLUNTEER ?? 0],
   ];
   return (
     <div>

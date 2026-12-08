@@ -288,19 +288,21 @@ class HrApiIT extends AbstractApiIT {
 
         mvc.perform(get("/api/employees/" + rachid).with(who))
                 .andExpect(jsonPath("$.guestContracts", hasSize(1)))
-                .andExpect(jsonPath("$.guestContracts[0].estimatedAnnualCostMad").value(43200.00));
+                .andExpect(jsonPath("$.guestContracts[0].grossSalaryMad").value(43200.00))
+                .andExpect(jsonPath("$.guestContracts[0].incomeTaxMad").value(12960.00))
+                .andExpect(jsonPath("$.guestContracts[0].netSalaryMad").value(30240.00));
 
         String json = "{\"seasonId\": %d, \"filiereId\": %d, \"diplomaYear\": 2016, \"hourlyRateMad\": 100.5, \"monthsPerYear\": 8, \"hoursPerMonth\": 30, \"beneficiariesCount\": 10}"
                 .formatted(season, filiereId("PAST"));
         String created = mvc.perform(post(url).with(who).contentType(APPLICATION_JSON).content(json))
-                .andExpect(status().isCreated()).andExpect(jsonPath("$.estimatedAnnualCostMad").value(24120.00))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.grossSalaryMad").value(24120.00))
                 .andReturn().getResponse().getContentAsString();
         long contractId = idOf(created);
         mvc.perform(post(url).with(who).contentType(APPLICATION_JSON).content(json)).andExpect(status().isConflict());
 
         mvc.perform(put(url + "/" + contractId).with(who).contentType(APPLICATION_JSON)
                 .content(json.replace("100.5", "110").replace("\"monthsPerYear\": 8", "\"monthsPerYear\": 10")))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.estimatedAnnualCostMad").value(33000.00));
+                .andExpect(status().isOk()).andExpect(jsonPath("$.grossSalaryMad").value(33000.00));
         // on ne peut pas déplacer la prestation sur une combinaison déjà existante
         mvc.perform(put(url + "/" + contractId).with(who).contentType(APPLICATION_JSON)
                 .content(json.replace(String.valueOf(filiereId("PAST")), String.valueOf(filiereId("HAIR")))))

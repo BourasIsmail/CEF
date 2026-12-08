@@ -141,7 +141,7 @@ export default function RequestDetailPage() {
               const d = slot.document;
               return (
                 <div key={`${slot.typeCode}-${slot.slot}`} className="flex flex-wrap items-center justify-between gap-2.5 rounded-[10px] border border-line px-3.5 py-3">
-                  <span className="min-w-0 flex-[1_1_360px] text-sm leading-7">{slot.position}. {t(`doc.${slot.typeCode}` as MessageKey)}{slot.slots > 1 && ` (${t("req.doc.fileN", { n: slot.slot, total: slot.slots })})`}</span>
+                  <span className="min-w-0 flex-[1_1_360px] text-sm leading-7">{slot.position}. {t((slot.slots > 1 ? `doc.${slot.typeCode}.${slot.slot}` : `doc.${slot.typeCode}`) as MessageKey)}{slot.slots > 1 && ` (${t("req.doc.fileN", { n: slot.slot, total: slot.slots })})`}</span>
                   <span className="flex items-center gap-2.5 text-[13px] text-muted">
                     {d ? mo(d.sizeBytes) : t("req.doc.tagMissing")}
                     {d && (
