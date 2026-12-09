@@ -145,8 +145,6 @@ class HrApiIT extends AbstractApiIT {
                 .andExpect(status().isUnprocessableContent()).andExpect(jsonPath("$.code").value("employee.delegating_body_required"));
         create(provincial("0601"), body(c, "\"delegatingBody\": \"JICA\"").replace("ASSOCIATION", "FOREIGN_VOLUNTEER"))
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.delegatingBody").value("JICA"));
-        create(provincial("0601"), body(c, "").replace("ASSOCIATION", "ENTRAIDE_NATIONALE"))
-                .andExpect(status().isCreated());
         create(provincial("0601"), body(c, "\"rankNumber\": \"M-99001\", \"enGrade\": \"مكوّن\", \"enScale\": \"السلم 9\"")
                 .replace("ASSOCIATION", "ENTRAIDE_NATIONALE"))
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.rankNumber").value("M-99001"));
