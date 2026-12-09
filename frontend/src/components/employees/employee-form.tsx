@@ -151,7 +151,7 @@ export function EmployeeForm({ employee }: { employee?: EmployeeDetail }) {
 
   const sections = [
     { id: "s1", title: t("hr.section.job") }, { id: "s2", title: t("hr.section.personal") }, { id: "s3", title: t("hr.section.qualifications") },
-    { id: "s4", title: t("hr.section.en") }, { id: "s5", title: t("hr.section.guestPreview") },
+    { id: "s4", title: t("hr.section.guestPreview") },
   ];
   const withCurrent = (list: string[], cur?: string) => (cur && !list.includes(cur) ? [cur, ...list] : list);
 
@@ -246,31 +246,7 @@ export function EmployeeForm({ employee }: { employee?: EmployeeDetail }) {
         </div>
       </NumberedSection>
 
-      <NumberedSection id="s4" num={4} title={sections[3].title} tone="info" banner={t("hr.banner.en")}>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-          <Field label={t("hr.field.grade")}>
-            <Select disabled={!en} {...register("enGrade")}>
-              <option value="">{t("common.select")}</option>
-              {withCurrent(GRADES, employee?.enGrade).map((x) => <option key={x} value={x}>{x}</option>)}
-            </Select>
-          </Field>
-          <Field label={t("hr.field.scale")}>
-            <Select disabled={!en} {...register("enScale")}>
-              <option value="">{t("common.select")}</option>
-              {withCurrent(SCALES, employee?.enScale).map((x) => <option key={x} value={x}>{x}</option>)}
-            </Select>
-          </Field>
-          <Field label={t("hr.field.rank")} required={en} error={err("rankNumber")}>
-            <Input className="ltr-field" disabled={!en} invalid={!!errors.rankNumber} {...register("rankNumber", { validate: (x) => !en || !!x.trim() || t("common.required") })} />
-          </Field>
-          <Field label={t("hr.field.hireDate")}><Input type="date" className="ltr-field" {...register("hireDate")} /></Field>
-          <Field label={t("hr.field.activity")}>
-            <Select {...register("activityStatus")}>{ACTIVITIES.map((x) => <option key={x} value={x}>{label("ActivityStatus", x)}</option>)}</Select>
-          </Field>
-        </div>
-      </NumberedSection>
-
-      <NumberedSection id="s5" num={5} title={sections[4].title} tone="muted" banner={guest ? (employee && employee.guestContracts.length > 1 ? t("hr.guest.manageInDetail") : undefined) : t("hr.guest.onlyGuest")}>
+      <NumberedSection id="s4" num={4} title={sections[3].title} tone="muted" banner={guest ? (employee && employee.guestContracts.length > 1 ? t("hr.guest.manageInDetail") : undefined) : t("hr.guest.onlyGuest")}>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <Field label={t("hr.guest.fullName")} className="lg:col-span-1"><Input disabled readOnly value={v.fullNameAr ?? ""} /></Field>
           <Field label={t("hr.guest.diplomaType")}><Input disabled readOnly value={v.diplomaTitle ?? ""} /></Field>

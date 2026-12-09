@@ -399,7 +399,7 @@ public class EmployeeService {
 
         // données propres aux agents de l'Entraide Nationale
         boolean en = status == AdministrativeStatus.ENTRAIDE_NATIONALE;
-        String rank = en ? requiredText(req.rankNumber(), "employee.rank_required", "Le numéro d'ordre est obligatoire pour un agent de l'Entraide Nationale") : null;
+        String rank = en ? blankToNull(req.rankNumber()) : null;
         if (rank != null && (e.getId() == null ? employees.existsByRankNumber(rank) : employees.existsByRankNumberAndIdNot(rank, e.getId()))) {
             throw new ConflictException("employee.rank_exists", "Le numéro d'ordre " + rank + " est déjà attribué");
         }
