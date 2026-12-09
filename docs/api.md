@@ -208,6 +208,10 @@ Règles :
 - **Prestations** : réservées au formateur invité, une par saison et filière ; `grossSalaryMad` (brut) = tarif horaire
   × mois par an × heures par mois ; `incomeTaxMad` (IR) = brut × 30 % ; `netSalaryMad` = brut − IR.
 - Fonctions (`employeeType`) : `PEDAGOGICAL`, `CENTER_DIRECTOR`, `ADMINISTRATIVE`, `GUEST_TRAINER`, `AUXILIARY` (عون), `VOLUNTEER` (متطوع), `PEDAGOGICAL_COORDINATOR` (منسق تربوي) ; centre obligatoire sauf `ADMINISTRATIVE`.
+- **SUIVI RH** (`/api/suivi-rh`, ADMIN et PROVINCIAL) : `GET /status` (accès configuré ?), `GET /provinces`, `GET /persons?provinceId=`
+  (personnel actif de l'Entraide Nationale ; `alreadyImported` si un agent porte déjà ce matricule), `POST /import`
+  (`centerId`, `employeeType`, `suiviRhProvinceId`, `persons[{ppr, gender}]`) : un agent EN par personne, le matricule devient le
+  numéro d'ordre. Les données sont relues côté serveur. Erreurs 503 `suivirh.*` si l'API est injoignable ou non configurée.
 - Suppression d'un agent : ses affectations, enseignements et prestations partent avec lui ; tout est tracé dans l'audit.
 
 ---

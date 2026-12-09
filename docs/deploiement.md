@@ -55,6 +55,11 @@ BOOTSTRAP_ADMIN_EMAIL=admin@entraide.ma
 BOOTSTRAP_ADMIN_PASSWORD=<mot de passe robuste>
 # HTTP (sans certificat) : false. Avec HTTPS devant la VM : true.
 COOKIE_SECURE=false
+# Facultatif : personnel de l'Entraide Nationale depuis SUIVI RH (API interne, lecture seule). L'IP de la VM doit être
+# autorisée par l'administrateur de SUIVI RH. SUIVIRH_AUTH=token (SUIVIRH_TOKEN) ou hmac (SUIVIRH_SECRET).
+SUIVIRH_BASE_URL=https://suivirh.entraide.ma
+SUIVIRH_AUTH=token
+SUIVIRH_TOKEN=<jeton fourni par SUIVI RH>
 ```
 
 Si `FRONTEND_PORT=3000`, mettre `CORS_ALLOWED_ORIGINS=http://172.16.20.85:3000`. Plusieurs adresses (par exemple un nom DNS) :

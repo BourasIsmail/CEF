@@ -54,6 +54,13 @@ management:
         enabled: true
 
 cef:
+  suivirh:                                          # API interne SUIVI RH (personnel de l'Entraide Nationale), lecture seule
+    base-url: ${SUIVIRH_BASE_URL:}                  # ex. https://suivirh.entraide.ma
+    auth: ${SUIVIRH_AUTH:token}                     # token | hmac
+    token: ${SUIVIRH_TOKEN:}
+    secret: ${SUIVIRH_SECRET:}
+    cache-ttl: ${SUIVIRH_CACHE_TTL:PT5M}
+    timeout: PT20S
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000}
   storage:

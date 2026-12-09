@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useFieldArray, useForm, useWatch } from "react-hook-form";
 import { SalaryPreview } from "./salary-preview";
+import { SuiviRhPicker } from "./suivirh-picker";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select, Textarea } from "@/components/ui/form";
 import { OptionField } from "@/components/ui/option-group";
@@ -193,6 +194,11 @@ export function EmployeeForm({ employee }: { employee?: EmployeeDetail }) {
         <input type="hidden" {...register("employeeType", required)} />
         <input type="hidden" {...register("administrativeStatus", required)} />
       </NumberedSection>
+
+      {!employee && en && (
+        <SuiviRhPicker centerId={v.centerId ?? ""} employeeType={type ?? ""}
+          provinceName={centers.data?.find((c) => String(c.id) === v.centerId)?.provincialDirectorateNameAr ?? provinces.data?.find((p) => String(p.id) === v.provincialDirectorateId)?.nameAr ?? me.provinceNameAr} />
+      )}
 
       <NumberedSection id="s2" num={2} title={sections[1].title}>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-12">
