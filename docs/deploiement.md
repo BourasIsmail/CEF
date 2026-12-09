@@ -149,6 +149,6 @@ au profit de 443.
 | `backend ... unhealthy` | `docker compose logs backend \| grep -E "Caused by\|ERROR\|NON créé"` |
 | `Communications link failure` / timeout | la VM n'atteint pas `172.16.20.111:3306` : `nc -vz 172.16.20.111 3306` |
 | `Access denied for user` | mot de passe ou droit d'accès depuis l'IP de la VM |
-| « Compte administrateur initial NON créé » | mot de passe trop faible ou contenant la partie de l'e-mail avant `@` ; ou la table des utilisateurs n'est pas vide |
+| « Compte administrateur initial NON créé » | mot de passe de moins de 8 caractères ; ou la table des utilisateurs n'est pas vide |
 | Connexion qui revient au login | `COOKIE_SECURE=true` alors que le site est en HTTP |
 | Erreur 403 à l'enregistrement | `CORS_ALLOWED_ORIGINS` ne correspond pas exactement à l'adresse du navigateur |

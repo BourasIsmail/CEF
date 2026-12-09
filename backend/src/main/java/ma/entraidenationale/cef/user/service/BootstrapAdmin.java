@@ -49,7 +49,7 @@ class BootstrapAdmin implements ApplicationRunner {
         } catch (RuntimeException e) {
             // une valeur invalide ne doit pas empêcher le démarrage : l'erreur est dite clairement dans le journal
             log.error("Compte administrateur initial NON créé ({}). Corrigez BOOTSTRAP_ADMIN_EMAIL / BOOTSTRAP_ADMIN_PASSWORD "
-                    + "(mot de passe de 12 à 64 caractères, une lettre et un chiffre, sans la partie de l'e-mail avant @).", e.getMessage());
+                    + "(mot de passe de 8 à 64 caractères).", e.getMessage());
         }
     }
 

@@ -234,7 +234,7 @@ et `/actuator/health` exigent un cookie d'accès valide (sinon 401).
 Erreurs 401 (`code`) : `auth.invalid_credentials` (e-mail inconnu, mot de passe faux, compte désactivé ou verrouillé :
 même réponse), `auth.no_refresh_token`, `auth.invalid_refresh_token`, `auth.wrong_password`.
 
-Mot de passe : 12 à 64 caractères, au moins une lettre et un chiffre, sans la partie de l'e-mail avant @ (422 `password.weak`).
+Mot de passe : 8 à 64 caractères, sans autre contrainte (422 `password.weak`).
 
 **Comptes** (`ADMIN` uniquement) :
 

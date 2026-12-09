@@ -44,8 +44,7 @@ Sans `--profile frontend`, seul le backend démarre (`http://localhost:8080/actu
 - **HTTP local** : mettre `COOKIE_SECURE=false` dans `.env` ; sinon le navigateur refuse les cookies de connexion.
   En production (HTTPS), laisser `true`.
 - `CORS_ALLOWED_ORIGINS` doit contenir l'origine publique du frontend (défaut `http://localhost:3000`).
-- Le mot de passe de l'administrateur initial ne doit pas contenir la partie de son e-mail située avant @ (12 caractères minimum, une lettre
-  et un chiffre). Il n'est créé que si aucun utilisateur n'existe ; retirer ces variables ensuite.
+- Le mot de passe de l'administrateur initial doit comporter 8 caractères minimum. Il n'est créé que si aucun utilisateur n'existe ; retirer ces variables ensuite.
 - `SPRING_PROFILES_ACTIVE=dev` charge en plus un jeu de données fictif (20 bénéficiaires, 5 centres…) et Swagger ;
   `prod` n'applique que le schéma et les données de référence.
 - Les pièces jointes des demandes de filière sont dans le volume `uploads` ; la base dans `db_data`.

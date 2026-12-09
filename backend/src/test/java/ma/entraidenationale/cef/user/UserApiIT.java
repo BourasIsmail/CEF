@@ -83,7 +83,7 @@ class UserApiIT extends AbstractApiIT {
 
     @Test
     void passwordPolicyIsEnforced() throws Exception {
-        for (String weak : new String[] {"court1", "uniquementdeslettres", "123456789012345", "ok.user-Abc12345"}) {
+        for (String weak : new String[] {"court1", "1234567", "a".repeat(65)}) {
             mvc.perform(post("/api/users").with(admin()).contentType(APPLICATION_JSON)
                     .content("{\"email\": \"ok.user@cef.test\", \"password\": \"%s\", \"fullName\": \"X\", \"role\": \"ADMIN\"}".formatted(weak)))
                     .andExpect(status().isUnprocessableContent()).andExpect(jsonPath("$.code").value("password.weak"));

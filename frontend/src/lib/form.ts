@@ -15,9 +15,9 @@ export function applyServerErrors<T extends FieldValues>(e: unknown, setError: U
 /** Robustesse indicative d'un mot de passe (0 à 4) ; la règle qui fait foi est celle du serveur. */
 export function passwordStrength(p: string): number {
   let score = 0;
-  if (p.length >= 12) score++;
+  if (p.length >= 8) score++;
   if (/[A-Za-z]/.test(p) && /\d/.test(p)) score++;
   if (/[^A-Za-z0-9]/.test(p)) score++;
-  if (p.length >= 16) score++;
+  if (p.length >= 12) score++;
   return p.length === 0 ? 0 : score;
 }
