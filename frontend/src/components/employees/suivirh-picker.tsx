@@ -32,7 +32,7 @@ export function SuiviRhPicker({ centerId, employeeType, provinceName }: { center
   const qc = useQueryClient();
   const [chosenProvince, setProvinceId] = useState("");
   const [q, setQ] = useState("");
-  const [picked, setPicked] = useState<Record<number, string>>({}); // ppr -> sexe ("" = pas encore choisi)
+  const [picked, setPicked] = useState<Record<number, string>>({}); // ppr coché
 
   const status = useQuery({ queryKey: ["suivirh", "status"], queryFn: () => api<{ configured: boolean }>("/suivi-rh/status"), staleTime: 5 * 60_000 });
   const provinces = useQuery({
@@ -142,7 +142,6 @@ export function SuiviRhPicker({ centerId, employeeType, provinceName }: { center
           {(!centerId || !employeeType) && <p className="text-sm text-warn">{t("hr.srh.needCenter")}</p>}
           <div className="flex flex-wrap items-center gap-3">
             <Button type="button" disabled={!ready} loading={run.isPending} onClick={() => run.mutate()}>{t("hr.srh.add", { n: checked.length })}</Button>
-            <span className="text-sm text-muted">{t("hr.srh.orManual")}</span>
           </div>
         </>
       )}

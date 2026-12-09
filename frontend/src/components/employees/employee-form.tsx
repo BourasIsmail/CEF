@@ -82,6 +82,9 @@ export function EmployeeForm({ employee }: { employee?: EmployeeDetail }) {
   const needsProvince = me.role === "ADMIN" && !employee && (type === "ADMINISTRATIVE" && !v.centerId);
   const en = status === "ENTRAIDE_NATIONALE";
   const guest = type === "GUEST_TRAINER";
+  // Personnel EN en création : on choisit uniquement dans SUIVI RH, sans saisie manuelle.
+  const srh = useQuery({ queryKey: ["suivirh", "status"], queryFn: () => api<{ configured: boolean }>("/suivi-rh/status"), staleTime: 5 * 60_000, enabled: !employee && en });
+  const srhOnly = !employee && en && srh.data?.configured === true;
   const centerId = v.centerId ?? employee?.centerId?.toString() ?? "";
 
   const centerFilieres = useQuery({
@@ -200,6 +203,7 @@ export function EmployeeForm({ employee }: { employee?: EmployeeDetail }) {
           provinceName={centers.data?.find((c) => String(c.id) === v.centerId)?.provincialDirectorateNameAr ?? provinces.data?.find((p) => String(p.id) === v.provincialDirectorateId)?.nameAr ?? me.provinceNameAr} />
       )}
 
+      {!srhOnly && (<>
       <NumberedSection id="s2" num={2} title={sections[1].title}>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-12">
           <Field label={t("hr.field.nameAr")} required error={err("fullNameAr")} className="lg:col-span-4"><Input invalid={!!errors.fullNameAr} {...register("fullNameAr", required)} /></Field>
@@ -304,9 +308,10 @@ export function EmployeeForm({ employee }: { employee?: EmployeeDetail }) {
           </div>
         ))}
       </section>
+      </>)}
 
       <div className="flex justify-start gap-3 pt-2">
-        <Button type="submit" loading={save.isPending} className="min-h-12 px-7">{employee ? t("ben.saveChanges") : t("common.save")}</Button>
+        {!srhOnly && <Button type="submit" loading={save.isPending} className="min-h-12 px-7">{employee ? t("ben.saveChanges") : t("common.save")}</Button>}
         <Button variant="secondary" className="min-h-12 px-6" onClick={() => router.back()}>{t("common.cancel")}</Button>
       </div>
     </form>
