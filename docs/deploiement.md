@@ -152,3 +152,48 @@ au profit de 443.
 | « Compte administrateur initial NON créé » | mot de passe de moins de 8 caractères ; ou la table des utilisateurs n'est pas vide |
 | Connexion qui revient au login | `COOKIE_SECURE=true` alors que le site est en HTTP |
 | Erreur 403 à l'enregistrement | `CORS_ALLOWED_ORIGINS` ne correspond pas exactement à l'adresse du navigateur |
+
+## 11. Derrière l'équipement d'entreprise (https://cef.entraide.ma)
+
+```
+Navigateur ──HTTPS──► Équipement d'entreprise (certificat, terminaison TLS)
+                          │ https://cef.entraide.ma/       → VM port 80
+                          │ https://cef.entraide.ma/api/   → VM port 8080   (préfixe /api retiré)
+                          ▼
+              VM Ubuntu (Docker Compose)
+              ┌──────────────────────────────────────────┐
+              │ proxy (Nginx)  :80  et  :8080            │
+              │   ├─ frontend  (Next.js, interface)      │
+              │   └─ backend   (Spring Boot, Java 21)    │
+              └───────────────────┬──────────────────────┘
+                                  ▼
+                       MySQL externe (hors Docker)
+```
+
+- Le certificat HTTPS est géré par l'équipement : la VM n'écoute qu'en **HTTP** (`deploy/nginx/http.conf`), sans redirection vers
+  HTTPS (sinon `ERR_TOO_MANY_REDIRECTS`).
+- L'équipement retire le préfixe `/api` avant d'appeler le port 8080 ; Nginx le **rétablit** sur ce port (`proxy_pass http://backend:8080/api/`),
+  sinon l'API répond 401/404.
+- `COOKIE_SECURE=true` : les cookies de session ne partent qu'en HTTPS ; il faut donc se connecter par `https://cef.entraide.ma`
+  (par `http://<IP>` la connexion échoue, c'est voulu).
+- Le backend ne doit pas occuper le port 8080 de la VM : `BACKEND_PORT=8081` dans `.env` (publié sur 127.0.0.1 seulement).
+
+`.env` (en plus des variables des §4) :
+```
+BACKEND_PORT=8081
+CORS_ALLOWED_ORIGINS=https://cef.entraide.ma
+COOKIE_SECURE=true
+```
+
+Première installation : `bash deploy/installer-ubuntu.sh` (Docker, git, pare-feu 80/8080, création de `.env`), éditer `.env`, puis :
+```
+bash deploy/mettre-a-jour.sh     # git pull --ff-only + docker compose --profile frontend --profile proxy up -d --build
+```
+Mise à jour ensuite : `cd ~/CEF && bash deploy/mettre-a-jour.sh`. Les migrations de base (Flyway) s'appliquent au démarrage de l'API :
+sauvegarder la base avant.
+
+Vérifications :
+```
+curl -i http://127.0.0.1:8080/auth/login -X POST     # atteint /api/auth/login (pas un 401/404 « par défaut »)
+curl -I http://127.0.0.1/                            # interface
+```

@@ -77,6 +77,25 @@ services:
     ports:
       - "${FRONTEND_PORT:-3000}:3000"
 
+  # Nginx exposé sur la VM, derrière l'équipement qui termine le HTTPS (cf. deploy/nginx/http.conf et docs/deploiement.md §11).
+  #   docker compose --profile frontend --profile proxy up -d --build
+  # Avec ce profil, BACKEND_PORT doit être différent de PROXY_API_PORT (ex. BACKEND_PORT=8081).
+  proxy:
+    profiles: ["proxy"]
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+      frontend:
+        condition: service_started
+        required: false
+    volumes:
+      - ./deploy/nginx/http.conf:/etc/nginx/conf.d/default.conf:ro
+    ports:
+      - "${PROXY_HTTP_PORT:-80}:80"        # https://<domaine>/      -> interface
+      - "${PROXY_API_PORT:-8080}:8080"     # https://<domaine>/api/  -> API (préfixe /api rétabli)
+
 volumes:
   db_data:
   uploads:
