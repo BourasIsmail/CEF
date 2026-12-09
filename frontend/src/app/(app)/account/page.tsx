@@ -77,7 +77,7 @@ export default function AccountPage() {
             </Field>
             <Field label={t("account.password.new")} required error={errors.newPassword?.message}>
               <PasswordInput autoComplete="new-password" strength={newPassword} invalid={!!errors.newPassword}
-                {...register("newPassword", { required: t("common.required"), minLength: { value: 12, message: t("err.password.weak") } })} />
+                {...register("newPassword", { required: t("common.required"), minLength: { value: 8, message: t("err.password.weak") } })} />
             </Field>
             <Field label={t("account.password.confirm")} required error={errors.confirm?.message}>
               <PasswordInput autoComplete="new-password" invalid={!!errors.confirm}

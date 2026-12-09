@@ -125,7 +125,7 @@ function UserForm({ user, onClose }: { user: UserView | "new"; onClose: () => vo
         {isNew && (
           <Field label={t("users.field.password")} hint={t("account.password.hint")} required error={errors.password?.message}>
             <PasswordInput strength={password} invalid={!!errors.password}
-              {...register("password", { required: t("common.required"), minLength: { value: 12, message: t("err.password.weak") } })} />
+              {...register("password", { required: t("common.required"), minLength: { value: 8, message: t("err.password.weak") } })} />
           </Field>
         )}
         <Field label={t("users.field.locale")}>

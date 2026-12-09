@@ -44,7 +44,7 @@ function ResetForm({ user, onClose }: { user: UserView; onClose: () => void }) {
       <form onSubmit={handleSubmit((v) => save.mutate(v))} className="space-y-4" noValidate>
         <Field label={t("account.password.new")} required error={errors.newPassword?.message}>
           <PasswordInput strength={value} invalid={!!errors.newPassword}
-            {...register("newPassword", { required: t("common.required"), minLength: { value: 12, message: t("err.password.weak") } })} />
+            {...register("newPassword", { required: t("common.required"), minLength: { value: 8, message: t("err.password.weak") } })} />
         </Field>
         <Field label={t("account.password.confirm")} required error={errors.confirm?.message}>
           <PasswordInput invalid={!!errors.confirm}
