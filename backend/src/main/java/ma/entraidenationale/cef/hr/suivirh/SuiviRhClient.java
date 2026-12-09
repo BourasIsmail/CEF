@@ -98,6 +98,10 @@ public class SuiviRhClient {
             HttpResponse<String> res = http.send(rb.build(), HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
             if (res.statusCode() != 200) {
                 log.warn("SUIVI RH {} -> HTTP {}", uri, res.statusCode());
+                if (res.headers().firstValue("cf-mitigated").isPresent()) {
+                    throw new ServiceUnavailableException("suivirh.cloudflare_challenge",
+                            "SUIVI RH est protégé par Cloudflare, qui bloque l'adresse IP de ce serveur");
+                }
                 throw new ServiceUnavailableException("suivirh.http_" + res.statusCode(),
                         "SUIVI RH a répondu avec le statut " + res.statusCode());
             }

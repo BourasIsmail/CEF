@@ -34,6 +34,7 @@ class SuiviRhClientTest {
     private volatile String lastTimestamp;
     private volatile String lastPath;
     private volatile int status = 200;
+    private volatile boolean cloudflare = false;
 
     @BeforeEach
     void start() throws Exception {
@@ -46,6 +47,9 @@ class SuiviRhClientTest {
             lastPath = ex.getRequestURI().getRawPath();
             byte[] body = (lastPath.endsWith("/provinces") ? PROVINCES : PERSONS).getBytes(StandardCharsets.UTF_8);
             ex.getResponseHeaders().add("Content-Type", "application/json");
+            if (cloudflare) {
+                ex.getResponseHeaders().add("cf-mitigated", "challenge");
+            }
             ex.sendResponseHeaders(status, status == 200 ? body.length : -1);
             if (status == 200) {
                 ex.getResponseBody().write(body);
@@ -107,6 +111,15 @@ class SuiviRhClientTest {
         status = 403;
         assertThatThrownBy(() -> client("token", "x", null).provinces())
                 .isInstanceOf(ServiceUnavailableException.class).hasMessageContaining("403");
+    }
+
+    @Test
+    void cloudflareChallengeIsRecognised() {
+        status = 403;
+        cloudflare = true;
+        assertThatThrownBy(() -> client("token", "x", null).provinces())
+                .isInstanceOf(ServiceUnavailableException.class)
+                .satisfies(e -> assertThat(((ServiceUnavailableException) e).getCode()).isEqualTo("suivirh.cloudflare_challenge"));
     }
 
     @Test
