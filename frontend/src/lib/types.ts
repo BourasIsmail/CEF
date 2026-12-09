@@ -191,7 +191,7 @@ export type ActivityStatus = "ACTIVE" | "ON_LEAVE" | "SECONDED" | "SUSPENDED" | 
 export interface EmployeeSummary {
   id: number; provincialDirectorateId: number; centerId?: number; centerNameAr?: string;
   employeeType: EmployeeType; administrativeStatus: AdministrativeStatus;
-  fullNameAr: string; fullNameFr?: string; gender: Gender; phone?: string; rankNumber?: string; hireDate?: string; activityStatus: ActivityStatus;
+  fullNameAr: string; fullNameFr?: string; gender?: Gender; phone?: string; rankNumber?: string; hireDate?: string; activityStatus: ActivityStatus;
   enGrade?: string; enScale?: string; teachingFilieresAr?: string; teachingFilieresFr?: string;
 }
 
@@ -208,7 +208,7 @@ export interface GuestContractView {
 export interface EmployeeDetail {
   id: number; provincialDirectorateId: number; provincialDirectorateNameAr: string; regionalDirectorateId: number;
   centerId?: number; centerNameAr?: string; employeeType: EmployeeType; administrativeStatus: AdministrativeStatus;
-  otherSectorText?: string; delegatingBody?: string; fullNameAr: string; fullNameFr?: string; gender: Gender;
+  otherSectorText?: string; delegatingBody?: string; fullNameAr: string; fullNameFr?: string; gender?: Gender;
   birthDate?: string; birthPlace?: string; idDocumentType?: string; idDocumentNumber?: string; address?: string; phone?: string; email?: string;
   educationLevel?: string; diplomaTitle?: string; specialty?: string; diplomaDate?: string; experienceDescription?: string; otherQualifications?: string;
   enGrade?: string; enScale?: string; rankNumber?: string; hireDate?: string; activityStatus: ActivityStatus;

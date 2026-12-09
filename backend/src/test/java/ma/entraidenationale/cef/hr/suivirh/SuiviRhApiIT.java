@@ -74,14 +74,14 @@ class SuiviRhApiIT extends AbstractApiIT {
     }
 
     @Test
-    void unknownPersonsAreSkippedAndGenderIsRequired() throws Exception {
+    void unknownPersonsAreSkipped() throws Exception {
         long center = centerId("CAS-01");
         mvc.perform(post("/api/suivi-rh/import").with(admin()).contentType(APPLICATION_JSON)
                         .content(body(center, "VOLUNTEER", "[{\"ppr\": 999, \"gender\": \"M\"}]")))
                 .andExpect(jsonPath("$.created").value(0)).andExpect(jsonPath("$.skipped[0]").value("999"));
         mvc.perform(post("/api/suivi-rh/import").with(admin()).contentType(APPLICATION_JSON)
                         .content(body(center, "VOLUNTEER", "[{\"ppr\": 11}]")))
-                .andExpect(status().isBadRequest());
+                .andExpect(jsonPath("$.created").value(1));
     }
 
     @Test

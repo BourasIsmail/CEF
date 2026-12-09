@@ -99,7 +99,7 @@ class EmployeeQuery {
                         (Long) rs.getObject("center_id"), rs.getString("center_name"),
                         EmployeeType.valueOf(rs.getString("employee_type")),
                         AdministrativeStatus.valueOf(rs.getString("administrative_status")),
-                        rs.getString("full_name_ar"), rs.getString("full_name_fr"), Gender.valueOf(rs.getString("gender")),
+                        rs.getString("full_name_ar"), rs.getString("full_name_fr"), rs.getString("gender") == null ? null : Gender.valueOf(rs.getString("gender")),
                         rs.getString("phone"), rs.getString("rank_number"),
                         rs.getDate("hire_date") == null ? null : rs.getDate("hire_date").toLocalDate(),
                         ActivityStatus.valueOf(rs.getString("activity_status")),
@@ -136,9 +136,10 @@ class EmployeeQuery {
         jdbc.query("SELECT e.employee_type AS t, e.administrative_status AS s, COUNT(*) AS n " + FROM + where
                 + " GROUP BY e.employee_type, e.administrative_status", params,
                 rs -> { matrix.get(EmployeeType.valueOf(rs.getString("t"))).put(AdministrativeStatus.valueOf(rs.getString("s")), rs.getLong("n")); });
+        long total = jdbc.queryForObject("SELECT COUNT(*) " + FROM + where, params, Long.class);
         long[] gender = jdbc.queryForObject("SELECT COALESCE(SUM(e.gender = 'M'), 0) AS m, COALESCE(SUM(e.gender = 'F'), 0) AS f "
                 + FROM + where, params, (rs, i) -> new long[] {rs.getLong("m"), rs.getLong("f")});
-        return new StaffSummary(gender[0] + gender[1], gender[0], gender[1], byType, byStatus, matrix);
+        return new StaffSummary(total, gender[0], gender[1], byType, byStatus, matrix);
     }
 
     private StringBuilder scoped(MapSqlParameterSource params, Long regionId, Long provinceId, Long centerId) {

@@ -66,7 +66,7 @@ export default function EmployeeDetailPage() {
         <div className="grid gap-6 lg:grid-cols-2">
           <Card title={t("hr.section.personal")}>
             <dl>
-              <Info label={t("hr.field.gender")}>{label("Gender", e.gender)}</Info>
+              <Info label={t("hr.field.gender")}>{e.gender ? label("Gender", e.gender) : "—"}</Info>
               <Info label={t("hr.field.birthDate")}>{e.birthDate ? date(e.birthDate) : ""}{e.birthPlace ? ` — ${e.birthPlace}` : ""}</Info>
               <Info label={t("hr.field.idType")}>{e.idDocumentType ? `${label("IdDocumentType", e.idDocumentType)} ${e.idDocumentNumber ?? ""}` : ""}</Info>
               <Info label={t("hr.field.phone")}><span className="ltr-field inline-block">{e.phone}</span></Info>

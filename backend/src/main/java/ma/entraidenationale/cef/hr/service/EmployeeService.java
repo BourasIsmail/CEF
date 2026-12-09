@@ -562,7 +562,7 @@ public class EmployeeService {
         m.put("delegatingBody", e.getDelegatingBody());
         m.put("fullNameAr", e.getFullNameAr());
         m.put("fullNameFr", e.getFullNameFr());
-        m.put("gender", e.getGender().name());
+        m.put("gender", e.getGender() == null ? null : e.getGender().name());
         m.put("birthDate", e.getBirthDate() == null ? null : e.getBirthDate().toString());
         m.put("birthPlace", e.getBirthPlace());
         m.put("idDocumentType", e.getIdDocumentType() == null ? null : e.getIdDocumentType().name());

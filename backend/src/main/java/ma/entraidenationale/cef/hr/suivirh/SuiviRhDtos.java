@@ -18,7 +18,7 @@ public final class SuiviRhDtos {
                          Integer echelle, boolean alreadyImported) {
     }
 
-    public record ImportPerson(long ppr, @jakarta.validation.constraints.NotNull Gender gender) {
+    public record ImportPerson(long ppr, Gender gender) {
     }
 
     /** Création d'agents EN à partir de SUIVI RH, dans un centre, pour une province SUIVI RH donnée. */

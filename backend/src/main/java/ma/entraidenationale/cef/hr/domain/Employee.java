@@ -71,7 +71,7 @@ public class Employee extends AuditedEntity {
 
     @Enumerated(EnumType.STRING)
     @JdbcTypeCode(SqlTypes.CHAR)
-    @Column(nullable = false, length = 1)
+    @Column(length = 1)
     private Gender gender;
 
     @Column(name = "birth_date")

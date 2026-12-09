@@ -61,8 +61,7 @@ export function SuiviRhPicker({ centerId, employeeType, provinceName }: { center
   );
   const selectable = shown.filter((p) => !p.alreadyImported);
   const checked = Object.keys(picked).map(Number);
-  const incomplete = checked.some((id) => !picked[id]);
-  const ready = !!centerId && !!employeeType && checked.length > 0 && !incomplete;
+  const ready = !!centerId && !!employeeType && checked.length > 0;
 
   const toggle = (ppr: number) => setPicked((s) => { const n = { ...s }; if (ppr in n) delete n[ppr]; else n[ppr] = ""; return n; });
   const allOn = selectable.length > 0 && selectable.every((p) => p.ppr in picked);
@@ -75,7 +74,7 @@ export function SuiviRhPicker({ centerId, employeeType, provinceName }: { center
   const run = useMutation({
     mutationFn: () => api<ImportResult>("/suivi-rh/import", {
       method: "POST",
-      body: { centerId: Number(centerId), employeeType, suiviRhProvinceId: Number(provinceId), persons: checked.map((ppr) => ({ ppr, gender: picked[ppr] })) },
+      body: { centerId: Number(centerId), employeeType, suiviRhProvinceId: Number(provinceId), persons: checked.map((ppr) => ({ ppr })) },
     }),
     onSuccess: (r) => {
       qc.invalidateQueries({ queryKey: ["employees"] });
@@ -135,22 +134,12 @@ export function SuiviRhPicker({ centerId, employeeType, provinceName }: { center
                       {(p.gradeAr || p.gradeFr) && <> · {locale === "fr" ? p.gradeFr || p.gradeAr : p.gradeAr || p.gradeFr}</>}
                     </div>
                   </div>
-                  {p.alreadyImported
-                    ? <span className="text-xs font-semibold text-muted">{t("hr.srh.imported")}</span>
-                    : (
-                      <Select className="!w-32 shrink-0" disabled={!on} value={picked[p.ppr] ?? ""} aria-label={t("hr.field.gender")} invalid={on && !picked[p.ppr]}
-                        onChange={(e) => setPicked((s) => ({ ...s, [p.ppr]: e.target.value }))}>
-                        <option value="">{t("hr.field.gender")}</option>
-                        <option value="F">{t("enum.Gender.F")}</option>
-                        <option value="M">{t("enum.Gender.M")}</option>
-                      </Select>
-                    )}
+                  {p.alreadyImported && <span className="text-xs font-semibold text-muted">{t("hr.srh.imported")}</span>}
                 </div>
               );
             })}
           </div>
           {(!centerId || !employeeType) && <p className="text-sm text-warn">{t("hr.srh.needCenter")}</p>}
-          {incomplete && <p className="text-sm text-warn">{t("hr.srh.needGender")}</p>}
           <div className="flex flex-wrap items-center gap-3">
             <Button type="button" disabled={!ready} loading={run.isPending} onClick={() => run.mutate()}>{t("hr.srh.add", { n: checked.length })}</Button>
             <span className="text-sm text-muted">{t("hr.srh.orManual")}</span>
