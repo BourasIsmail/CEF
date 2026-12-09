@@ -40,7 +40,7 @@ public class SuiviRhClient {
 
     private final SuiviRhProperties props;
     private final JsonMapper json = JsonMapper.builder().build();
-    private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
+    private final HttpClient http = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).connectTimeout(Duration.ofSeconds(5)).build();
     private final ConcurrentHashMap<String, Cached> cache = new ConcurrentHashMap<>();
 
     public SuiviRhClient(SuiviRhProperties props) {
