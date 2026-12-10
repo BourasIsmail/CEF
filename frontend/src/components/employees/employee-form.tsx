@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useFieldArray, useForm, useWatch } from "react-hook-form";
-import { SalaryPreview } from "./salary-preview";
+import { MAX_HOURS_PER_MONTH, RateOptions, SalaryPreview } from "./salary-preview";
 import { SuiviRhPicker } from "./suivirh-picker";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select, Textarea } from "@/components/ui/form";
@@ -254,9 +254,9 @@ export function EmployeeForm({ employee }: { employee?: EmployeeDetail }) {
           <Field label={t("hr.guest.startLong")}><Input type="date" className="ltr-field" disabled={!guest} {...register("gStart")} /></Field>
         </div>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-          <Field label={t("hr.guest.rateLong")}><Input type="number" step="0.01" min={0} className="ltr-field" disabled={!guest} {...register("gRate")} /></Field>
+          <Field label={t("hr.guest.rateLong")}><Select disabled={!guest} {...register("gRate")}><RateOptions current={employee?.guestContracts?.[0] ? String(employee.guestContracts[0].hourlyRateMad ?? "") : undefined} /></Select></Field>
           <Field label={t("hr.guest.monthsLong")}><Input type="number" min={1} max={12} className="ltr-field" disabled={!guest} {...register("gMonths")} /></Field>
-          <Field label={t("hr.guest.hoursLong")}><Input type="number" step="0.01" min={0} className="ltr-field" disabled={!guest} {...register("gHours")} /></Field>
+          <Field label={t("hr.guest.hoursLong")} error={errors.gHours?.message}><Input type="number" step="0.5" min={0} max={MAX_HOURS_PER_MONTH} className="ltr-field" disabled={!guest} {...register("gHours", { validate: (x) => !x || Number(x) <= MAX_HOURS_PER_MONTH || t("hr.guest.hoursMax") })} /></Field>
           <Field label={t("hr.guest.filiereLong")}>
             <Select disabled={!guest} {...register("gFiliereId")}>
               <option value="">{t("common.select")}</option>

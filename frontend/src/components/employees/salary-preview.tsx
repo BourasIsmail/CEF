@@ -1,7 +1,29 @@
 "use client";
 
 import { Field, Input } from "@/components/ui/form";
+import type { MessageKey } from "@/lib/i18n";
 import { useI18n } from "@/lib/i18n";
+
+/** Barème de l'indemnité horaire (MAD) selon le diplôme, et plafond d'heures mensuelles. */
+export const GUEST_RATES: { value: string; label: MessageKey }[] = [
+  { value: "34.5", label: "hr.guest.rate.tech" },
+  { value: "67.5", label: "hr.guest.rate.bac2" },
+  { value: "105.6", label: "hr.guest.rate.bac3" },
+];
+export const MAX_HOURS_PER_MONTH = 30;
+
+/** Options du select de l'indemnité horaire ; une valeur ancienne hors barème reste sélectionnable. */
+export function RateOptions({ current }: { current?: string }) {
+  const { t, num } = useI18n();
+  const known = GUEST_RATES.some((r) => Number(r.value) === Number(current));
+  return (
+    <>
+      <option value="">{t("common.select")}</option>
+      {current && !known && <option value={current}>{num(Number(current), 2)}</option>}
+      {GUEST_RATES.map((r) => <option key={r.value} value={r.value}>{num(Number(r.value), 2)} — {t(r.label)}</option>)}
+    </>
+  );
+}
 
 /** Taux d'IR appliqué au salaire brut du formateur invité (identique au serveur). */
 export const INCOME_TAX_RATE = 0.3;

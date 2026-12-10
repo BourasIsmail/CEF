@@ -141,7 +141,7 @@ public final class EmployeeDtos {
             LocalDate workStartDate,
             @PositiveOrZero BigDecimal hourlyRateMad,
             @Min(1) @Max(12) Integer monthsPerYear,
-            @PositiveOrZero BigDecimal hoursPerMonth,
+            @PositiveOrZero @jakarta.validation.constraints.DecimalMax("30") BigDecimal hoursPerMonth,
             @PositiveOrZero Integer beneficiariesCount) {
     }
 

@@ -330,6 +330,9 @@ class HrApiIT extends AbstractApiIT {
                         .formatted(seasonId(), filiereId("PAST"))))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors.monthsPerYear").exists()).andExpect(jsonPath("$.errors.hourlyRateMad").exists());
+        mvc.perform(post("/api/employees/" + rachid + "/guest-contracts").with(provincial("0601")).contentType(APPLICATION_JSON)
+                .content("{\"seasonId\": %d, \"filiereId\": %d, \"hoursPerMonth\": 31}".formatted(seasonId(), filiereId("PAST"))))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.errors.hoursPerMonth").exists());
     }
 
     @Test

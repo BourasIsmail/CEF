@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeftRight, Pencil, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
-import { SalaryPreview } from "./salary-preview";
+import { MAX_HOURS_PER_MONTH, RateOptions, SalaryPreview } from "./salary-preview";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm";
@@ -274,9 +274,9 @@ function GuestForm({ employee, contract, onClose }: { employee: EmployeeDetail; 
         </Field>
         <Field label={t("hr.guest.diplomaYear")} error={errors.diplomaYear?.message}><Input type="number" min={1950} max={2100} className="ltr-field" {...register("diplomaYear")} /></Field>
         <Field label={t("hr.guest.start")}><Input type="date" className="ltr-field" {...register("workStartDate")} /></Field>
-        <Field label={t("hr.guest.rate")} error={errors.hourlyRateMad?.message}><Input type="number" step="0.01" min={0} className="ltr-field" {...register("hourlyRateMad")} /></Field>
+        <Field label={t("hr.guest.rate")} error={errors.hourlyRateMad?.message}><Select {...register("hourlyRateMad")}><RateOptions current={contract?.hourlyRateMad != null ? String(contract.hourlyRateMad) : undefined} /></Select></Field>
         <Field label={t("hr.guest.months")} error={errors.monthsPerYear?.message}><Input type="number" min={1} max={12} className="ltr-field" {...register("monthsPerYear")} /></Field>
-        <Field label={t("hr.guest.hours")} error={errors.hoursPerMonth?.message}><Input type="number" step="0.01" min={0} className="ltr-field" {...register("hoursPerMonth")} /></Field>
+        <Field label={t("hr.guest.hours")} error={errors.hoursPerMonth?.message}><Input type="number" step="0.5" min={0} max={MAX_HOURS_PER_MONTH} className="ltr-field" {...register("hoursPerMonth", { validate: (x) => !x || Number(x) <= MAX_HOURS_PER_MONTH || t("hr.guest.hoursMax") })} /></Field>
         <Field label={t("hr.guest.count")} error={errors.beneficiariesCount?.message}><Input type="number" min={0} className="ltr-field" {...register("beneficiariesCount")} /></Field>
       </div>
       <SalaryPreview rate={gv.hourlyRateMad} months={gv.monthsPerYear} hours={gv.hoursPerMonth} />
