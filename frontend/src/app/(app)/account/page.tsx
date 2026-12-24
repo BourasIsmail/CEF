@@ -11,7 +11,7 @@ import { LanguageSwitch } from "@/components/layout/language-switch";
 import { api } from "@/lib/api";
 import { useAuth, useMe } from "@/lib/auth";
 import { errorKey } from "@/lib/errors";
-import { applyServerErrors } from "@/lib/form";
+import { applyServerErrors, passwordComplies } from "@/lib/form";
 import { useI18n } from "@/lib/i18n";
 import type { Me } from "@/lib/types";
 
@@ -52,6 +52,9 @@ export default function AccountPage() {
   return (
     <>
       <PageHeader title={t("account.title")} />
+      {user.passwordChangeRequired && (
+        <p role="alert" className="mb-4 rounded-lg bg-warn-50 px-4 py-3 text-sm font-medium text-warn">{t("account.password.forced")}</p>
+      )}
       <div className="grid gap-6 lg:grid-cols-2">
         <Card title={t("account.profile")}>
           <dl className="space-y-3 text-sm">
@@ -77,7 +80,7 @@ export default function AccountPage() {
             </Field>
             <Field label={t("account.password.new")} required error={errors.newPassword?.message}>
               <PasswordInput autoComplete="new-password" strength={newPassword} invalid={!!errors.newPassword}
-                {...register("newPassword", { required: t("common.required"), minLength: { value: 8, message: t("err.password.weak") } })} />
+                {...register("newPassword", { required: t("common.required"), validate: (v) => passwordComplies(v) || t("err.password.weak") })} />
             </Field>
             <Field label={t("account.password.confirm")} required error={errors.confirm?.message}>
               <PasswordInput autoComplete="new-password" invalid={!!errors.confirm}

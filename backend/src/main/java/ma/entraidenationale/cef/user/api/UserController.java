@@ -21,7 +21,6 @@ import ma.entraidenationale.cef.common.PageResponse;
 import ma.entraidenationale.cef.security.AppRole;
 import ma.entraidenationale.cef.user.api.UserDtos.CreateRequest;
 import ma.entraidenationale.cef.user.api.UserDtos.EnabledRequest;
-import ma.entraidenationale.cef.user.api.UserDtos.ResetPasswordRequest;
 import ma.entraidenationale.cef.user.api.UserDtos.UpdateRequest;
 import ma.entraidenationale.cef.user.api.UserDtos.View;
 import ma.entraidenationale.cef.user.service.UserService;
@@ -67,7 +66,7 @@ class UserController {
 
     @PutMapping("/{id}/password")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    void resetPassword(@PathVariable Long id, @Valid @RequestBody ResetPasswordRequest req) {
-        users.resetPassword(id, req.newPassword());
+    void resetPassword(@PathVariable Long id) {
+        users.resetPassword(id);
     }
 }

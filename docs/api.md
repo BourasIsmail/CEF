@@ -234,17 +234,22 @@ et `/actuator/health` exigent un cookie d'accès valide (sinon 401).
 Erreurs 401 (`code`) : `auth.invalid_credentials` (e-mail inconnu, mot de passe faux, compte désactivé ou verrouillé :
 même réponse), `auth.no_refresh_token`, `auth.invalid_refresh_token`, `auth.wrong_password`.
 
-Mot de passe : 8 à 64 caractères, sans autre contrainte (422 `password.weak`).
+Politique de mot de passe (422) : 12 à 72 caractères avec majuscule, minuscule, chiffre et caractère spécial (`password.weak`) ;
+refus des mots prévisibles (`password.common`) : mots courants, 4 caractères identiques ou consécutifs, partie de l'e-mail (≥ 4 lettres)
+ou nom de la province du compte, en ignorant accents, casse, caractères spéciaux et substitutions `@ 0 1 3 4 5 7`. Le nouveau mot de passe
+doit différer de l'actuel et du mot de passe par défaut (`password.reused`). Un compte créé ou réinitialisé reçoit `APP_DEFAULT_PASSWORD` et
+`passwordChangeRequired = true` (aussi après `PASSWORD_MAX_AGE`, 180 j par défaut) : toute requête hors `/api/auth/**` répond alors
+403 `auth.password_change_required` jusqu'au changement.
 
 **Comptes** (`ADMIN` uniquement) :
 
 | Méthode | Chemin | Description |
 |---|---|---|
 | GET | `/users` | liste paginée : `search`, `role`, `enabled` |
-| GET/POST | `/users`, `/users/{id}` | consultation / création `{email, password, fullName, role, regionId?, provinceId?}` (409 `user.email_exists`) |
+| GET/POST | `/users`, `/users/{id}` | consultation / création (mot de passe par défaut, sans saisie) `{email, fullName, role, regionId?, provinceId?}` (409 `user.email_exists`) |
 | PUT | `/users/{id}` | e-mail (identifiant de connexion, unique, minuscules), nom, profil, portée, langue |
 | PUT | `/users/{id}/enabled` | `{enabled}` : activer / désactiver (pas de suppression, pour garder l'auteur dans l'audit) |
-| PUT | `/users/{id}/password` | réinitialisation par l'administrateur |
+| PUT | `/users/{id}/password` | réinitialisation par l'administrateur, sans corps : remet le mot de passe par défaut, impose le changement, lève le verrou (422 `user.self_reset` sur son propre compte) |
 
 Profils ouverts : `ADMIN` (aucune portée), `REGIONAL` (+ `regionId`), `PROVINCIAL` (+ `provinceId`, la région en est déduite).
 Les autres profils sont refusés (422 `user.role_not_available`). Garde-fous : on ne peut pas désactiver son propre

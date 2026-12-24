@@ -49,8 +49,11 @@ FRONTEND_PORT=80                     # ou 3000
 CORS_ALLOWED_ORIGINS=http://172.16.20.85
 # Secret de signature des sessions : openssl rand -base64 48
 JWT_SECRET=<valeur générée>
-# Compte administrateur créé au premier démarrage (base sans utilisateur). Mot de passe : 12-64 caractères,
-# une lettre et un chiffre, sans la partie de l'e-mail avant @
+# Mot de passe par défaut des comptes créés ou réinitialisés (changement imposé à la 1re connexion), conforme à la politique
+APP_DEFAULT_PASSWORD=<mot de passe par défaut robuste, 12-72 car.>
+
+# Compte administrateur créé au premier démarrage (base sans utilisateur). Mot de passe : politique complète
+# (12-72 caractères, majuscule, minuscule, chiffre, spécial, sans mot courant ni partie de l'e-mail)
 BOOTSTRAP_ADMIN_EMAIL=admin@entraide.ma
 BOOTSTRAP_ADMIN_PASSWORD=<mot de passe robuste>
 # HTTP (sans certificat) : false. Avec HTTPS devant la VM : true.

@@ -14,7 +14,7 @@ import org.testcontainers.mysql.MySQLContainer;
  * {@code TEST_DB_USERNAME} et {@code TEST_DB_PASSWORD} sont définies (CI sans Docker), la base
  * indiquée est utilisée à la place : elle doit être vide.
  */
-@SpringBootTest
+@SpringBootTest(properties = "cef.security.default-password=Vx7#Kd2$Lm9!Bw")
 @ActiveProfiles("dev") // charge aussi le jeu de données fictif db/seed-dev
 public abstract class AbstractMysqlIT {
 

@@ -75,3 +75,5 @@ cef:
     lock-duration: PT15M
     bootstrap-admin-email: ${BOOTSTRAP_ADMIN_EMAIL:${BOOTSTRAP_ADMIN_USERNAME:}}
     bootstrap-admin-password: ${BOOTSTRAP_ADMIN_PASSWORD:}
+    default-password: ${APP_DEFAULT_PASSWORD:}      # mot de passe initial des comptes créés / réinitialisés (changement imposé)
+    password-max-age: ${PASSWORD_MAX_AGE:180d}      # renouvellement obligatoire au-delà (≈ 6 mois)

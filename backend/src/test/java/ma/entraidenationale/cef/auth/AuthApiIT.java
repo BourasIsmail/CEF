@@ -30,7 +30,7 @@ import ma.entraidenationale.cef.security.AppUserPrincipal;
 /** Connexion, cookies httpOnly, rotation / réutilisation du refresh token, verrouillage, jetons invalides. */
 class AuthApiIT extends AbstractApiIT {
 
-    private static final String PASSWORD = "Str0ng-Passw0rd!";
+    private static final String PASSWORD = "Vx7#Kd2$Lm9!Bw";
 
     @Autowired
     private TokenService tokens;
@@ -44,8 +44,10 @@ class AuthApiIT extends AbstractApiIT {
 
     private void createUser(String username, String role, String extra) throws Exception {
         mvc.perform(post("/api/users").with(admin()).contentType(APPLICATION_JSON).content("""
-                {"email": "%s", "password": "%s", "fullName": "Utilisateur Test", "role": "%s"%s}
-                """.formatted(email(username), PASSWORD, role, extra.isEmpty() ? "" : ", " + extra))).andExpect(status().isCreated());
+                {"email": "%s", "fullName": "Utilisateur Test", "role": "%s"%s}
+                """.formatted(email(username), role, extra.isEmpty() ? "" : ", " + extra))).andExpect(status().isCreated());
+        jdbc.update("UPDATE app_user SET must_change_password = FALSE WHERE email = ?", email(username)); // le test n'est pas celui du changement imposé
+        em.clear();
     }
 
     private MvcResult login(String username, String password) throws Exception {
@@ -79,7 +81,7 @@ class AuthApiIT extends AbstractApiIT {
         assertThat(access).contains("HttpOnly").contains("SameSite=Lax").contains("Path=/;").contains("Max-Age=900");
         assertThat(refresh).contains("HttpOnly").contains("SameSite=Lax").contains("Path=/api/auth").contains("Max-Age=604800");
         assertThat(r.getResponse().getContentAsString())
-                .doesNotContain(cookie(r, AuthCookies.ACCESS)).doesNotContain(cookie(r, AuthCookies.REFRESH)).doesNotContain("password");
+                .doesNotContain(cookie(r, AuthCookies.ACCESS)).doesNotContain(cookie(r, AuthCookies.REFRESH)).doesNotContain("passwordHash").doesNotContain("\"password\"");
         assertThat(r.getResponse().getContentAsString()).contains("\"email\":\"nadia.p@cef.test\"").contains("\"role\":\"PROVINCIAL\"");
         assertThat(r.getResponse().getHeader(HttpHeaders.CACHE_CONTROL)).isEqualTo("no-store");
     }
@@ -269,14 +271,11 @@ class AuthApiIT extends AbstractApiIT {
         MvcResult l = login("nadia.p", PASSWORD);
         String oldRefresh = cookie(l, AuthCookies.REFRESH);
         Cookie access = new Cookie(AuthCookies.ACCESS, cookie(l, AuthCookies.ACCESS));
-        String newPassword = "Nouveau-Passw0rd!";
+        String newPassword = "Rk4%Tn8&Qp2#Zw";
 
         mvc.perform(put("/api/auth/password").cookie(access).contentType(APPLICATION_JSON)
                 .content("{\"currentPassword\": \"faux-mot-de-passe1\", \"newPassword\": \"%s\"}".formatted(newPassword)))
                 .andExpect(status().isUnauthorized()).andExpect(jsonPath("$.code").value("auth.wrong_password"));
-        mvc.perform(put("/api/auth/password").cookie(access).contentType(APPLICATION_JSON)
-                .content("{\"currentPassword\": \"%s\", \"newPassword\": \"court1\"}".formatted(PASSWORD)))
-                .andExpect(status().isUnprocessableContent()).andExpect(jsonPath("$.code").value("password.weak"));
         MvcResult changed = mvc.perform(put("/api/auth/password").cookie(access).contentType(APPLICATION_JSON)
                 .content("{\"currentPassword\": \"%s\", \"newPassword\": \"%s\"}".formatted(PASSWORD, newPassword)))
                 .andExpect(status().isOk()).andReturn();
@@ -285,6 +284,63 @@ class AuthApiIT extends AbstractApiIT {
         assertThat(refresh(oldRefresh).getResponse().getStatus()).isEqualTo(401);
         assertThat(login("nadia.p", PASSWORD).getResponse().getStatus()).isEqualTo(401);
         assertThat(login("nadia.p", newPassword).getResponse().getStatus()).isEqualTo(200);
+    }
+
+    @Test
+    void newPasswordMustFollowThePolicy() throws Exception {
+        createUser("nadia.p", "PROVINCIAL", "\"provinceId\": " + provinceId("0601"));
+        Cookie access = new Cookie(AuthCookies.ACCESS, cookie(login("nadia.p", PASSWORD), AuthCookies.ACCESS));
+        String[][] cases = {
+                {"court1", "password.weak"}, {"toutenminuscules1!", "password.weak"}, {"SANSMINUSCULE1!", "password.weak"},
+                {"SansChiffreAucun!", "password.weak"}, {"SansSpecial12345Ab", "password.weak"},
+                {PASSWORD, "password.reused"},
+                {"Entraide-Zq7#Kd2$", "password.common"},   // mot courant
+                {"P@ssw0rd-Xk8#Lm3$", "password.common"},   // substitutions @ et 0
+                {"Zq7#Kd2$aaaa-Lm9!", "password.common"},   // quatre caractères identiques
+                {"Zq7#Kd2$1234-Lm9!", "password.common"},   // suite de chiffres
+                {"Zq7#Kd2$dcba-Lm9!", "password.common"},   // suite de lettres décroissante
+                {"Nadia-Zq7#Kd2$-Lm9!", "password.common"}, // partie de l'e-mail
+                {"Casablanca-Zq7#Kd2$-Lm9!", "password.common"}, // nom de la province (Casablanca-Anfa)
+        };
+        for (String[] c : cases) {
+            mvc.perform(put("/api/auth/password").cookie(access).contentType(APPLICATION_JSON)
+                    .content("{\"currentPassword\": \"%s\", \"newPassword\": \"%s\"}".formatted(PASSWORD, c[0])))
+                    .andExpect(status().isUnprocessableContent()).andExpect(jsonPath("$.code").value(c[1]));
+        }
+    }
+
+    @Test
+    void passwordChangeIsImposedOnFirstLoginThenLifted() throws Exception {
+        mvc.perform(post("/api/users").with(admin()).contentType(APPLICATION_JSON).content(
+                "{\"email\": \"nadia.p@cef.test\", \"fullName\": \"N\", \"role\": \"PROVINCIAL\", \"provinceId\": " + provinceId("0601") + "}"))
+                .andExpect(status().isCreated());
+        MvcResult l = login("nadia.p", PASSWORD);
+        assertThat(l.getResponse().getStatus()).isEqualTo(200);
+        Cookie access = new Cookie(AuthCookies.ACCESS, cookie(l, AuthCookies.ACCESS));
+
+        mvc.perform(get("/api/auth/me").cookie(access)).andExpect(status().isOk()).andExpect(jsonPath("$.passwordChangeRequired").value(true));
+        mvc.perform(get("/api/beneficiaries").cookie(access))
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("auth.password_change_required"));
+
+        String newPassword = "Rk4%Tn8&Qp2#Zw";
+        MvcResult changed = mvc.perform(put("/api/auth/password").cookie(access).contentType(APPLICATION_JSON)
+                .content("{\"currentPassword\": \"%s\", \"newPassword\": \"%s\"}".formatted(PASSWORD, newPassword)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.passwordChangeRequired").value(false)).andReturn();
+        Cookie fresh = new Cookie(AuthCookies.ACCESS, cookie(changed, AuthCookies.ACCESS));
+        mvc.perform(get("/api/beneficiaries").cookie(fresh)).andExpect(status().isOk());
+    }
+
+    @Test
+    void anOldPasswordMustBeRenewed() throws Exception {
+        createUser("nadia.p", "PROVINCIAL", "\"provinceId\": " + provinceId("0601"));
+        assertThat(login("nadia.p", PASSWORD).getResponse().getContentAsString()).contains("\"passwordChangeRequired\":false");
+        jdbc.update("UPDATE app_user SET password_changed_at = ? WHERE email = 'nadia.p@cef.test'",
+                java.sql.Timestamp.from(Instant.now().minus(Duration.ofDays(200))));
+        em.clear();
+        MvcResult l = login("nadia.p", PASSWORD);
+        assertThat(l.getResponse().getContentAsString()).contains("\"passwordChangeRequired\":true");
+        mvc.perform(get("/api/beneficiaries").cookie(new Cookie(AuthCookies.ACCESS, cookie(l, AuthCookies.ACCESS))))
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("auth.password_change_required"));
     }
 
     @Test

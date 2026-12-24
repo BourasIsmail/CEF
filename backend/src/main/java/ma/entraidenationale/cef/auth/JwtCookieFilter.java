@@ -27,9 +27,22 @@ public class JwtCookieFilter extends OncePerRequestFilter {
         if (SecurityContextHolder.getContext().getAuthentication() == null && request.getCookies() != null) {
             for (Cookie cookie : request.getCookies()) {
                 if (AuthCookies.ACCESS.equals(cookie.getName()) && !cookie.getValue().isEmpty()) {
-                    tokens.parse(cookie.getValue()).ifPresent(principal -> SecurityContextHolder.getContext()
-                            .setAuthentication(UsernamePasswordAuthenticationToken.authenticated(
-                                    principal, null, principal.getAuthorities())));
+                    var parsed = tokens.parseToken(cookie.getValue());
+                    if (parsed.isPresent()) {
+                        var principal = parsed.get().principal();
+                        SecurityContextHolder.getContext().setAuthentication(UsernamePasswordAuthenticationToken
+                                .authenticated(principal, null, principal.getAuthorities()));
+                        // changement de mot de passe imposé : seules les routes d'authentification restent ouvertes
+                        if (parsed.get().passwordChangeRequired() && !request.getRequestURI().startsWith("/api/auth/")) {
+                            response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+                            response.setContentType("application/problem+json");
+                            response.setCharacterEncoding("UTF-8");
+                            response.getWriter().write("{\"title\":\"Forbidden\",\"status\":403,"
+                                    + "\"detail\":\"Vous devez changer votre mot de passe\","
+                                    + "\"code\":\"auth.password_change_required\"}");
+                            return;
+                        }
+                    }
                     break;
                 }
             }

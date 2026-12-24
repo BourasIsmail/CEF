@@ -19,7 +19,10 @@ import ma.entraidenationale.cef.security.AppUserPrincipal;
 /** Gestion des comptes : droits, profils et portées, protections (dernier admin, auto-désactivation), audit. */
 class UserApiIT extends AbstractApiIT {
 
-    private static final String PASSWORD = "Str0ng-Passw0rd!";
+    @jakarta.persistence.PersistenceContext
+    private jakarta.persistence.EntityManager em;
+
+    private static final String PASSWORD = "Vx7#Kd2$Lm9!Bw";
 
         private static String email(String name) {
         return name.contains("@") ? name : name + "@cef.test";
@@ -27,8 +30,8 @@ class UserApiIT extends AbstractApiIT {
 
     private ResultActions create(String username, String role, String extra) throws Exception {
         return mvc.perform(post("/api/users").with(admin()).contentType(APPLICATION_JSON).content("""
-                {"email": "%s", "password": "%s", "fullName": "Utilisateur Test", "role": "%s"%s}
-                """.formatted(email(username), PASSWORD, role, extra.isEmpty() ? "" : ", " + extra)));
+                {"email": "%s", "fullName": "Utilisateur Test", "role": "%s"%s}
+                """.formatted(email(username), role, extra.isEmpty() ? "" : ", " + extra)));
     }
 
     private long userId(String username) {
@@ -51,7 +54,7 @@ class UserApiIT extends AbstractApiIT {
         mvc.perform(get("/api/users").with(provincial("0601"))).andExpect(status().isForbidden());
         mvc.perform(get("/api/users").with(admin())).andExpect(status().isOk());
         mvc.perform(post("/api/users").with(provincial("0601")).contentType(APPLICATION_JSON)
-                .content("{\"email\": \"x.y@cef.test\", \"password\": \"%s\", \"fullName\": \"X\", \"role\": \"ADMIN\"}".formatted(PASSWORD)))
+                .content("{\"email\": \"x.y@cef.test\", \"fullName\": \"X\", \"role\": \"ADMIN\"}"))
                 .andExpect(status().isForbidden());
     }
 
@@ -82,12 +85,11 @@ class UserApiIT extends AbstractApiIT {
     }
 
     @Test
-    void passwordPolicyIsEnforced() throws Exception {
-        for (String weak : new String[] {"court1", "1234567", "a".repeat(65)}) {
-            mvc.perform(post("/api/users").with(admin()).contentType(APPLICATION_JSON)
-                    .content("{\"email\": \"ok.user@cef.test\", \"password\": \"%s\", \"fullName\": \"X\", \"role\": \"ADMIN\"}".formatted(weak)))
-                    .andExpect(status().isUnprocessableContent()).andExpect(jsonPath("$.code").value("password.weak"));
-        }
+    void newAccountsGetTheDefaultPasswordAndMustChangeIt() throws Exception {
+        create("ok.user", "ADMIN", "").andExpect(status().isCreated()).andExpect(jsonPath("$.passwordChangeRequired").value(true));
+        mvc.perform(post("/api/auth/login").contentType(APPLICATION_JSON).content("{\"email\": \"ok.user@cef.test\", \"password\": \"%s\"}".formatted(PASSWORD)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.passwordChangeRequired").value(true));
+        assertThat(jdbc.queryForObject("SELECT must_change_password FROM app_user WHERE email = 'ok.user@cef.test'", Boolean.class)).isTrue();
     }
 
     // ------------------------------------------------------------------ liste
@@ -207,19 +209,27 @@ class UserApiIT extends AbstractApiIT {
     }
 
     @Test
-    void adminResetsAPasswordAndSessionsAreCut() throws Exception {
+    void adminResetsAPasswordToTheDefaultAndSessionsAreCut() throws Exception {
         create("prov.cas", "PROVINCIAL", "\"provinceId\": " + provinceId("0601")).andExpect(status().isCreated());
         long id = userId("prov.cas");
-        mvc.perform(post("/api/auth/login").contentType(APPLICATION_JSON).content("{\"email\": \"prov.cas@cef.test\", \"password\": \"%s\"}".formatted(PASSWORD)));
-        mvc.perform(put("/api/users/" + id + "/password").with(admin()).contentType(APPLICATION_JSON).content("{\"newPassword\": \"faible\"}"))
-                .andExpect(status().isUnprocessableContent());
-        mvc.perform(put("/api/users/" + id + "/password").with(admin()).contentType(APPLICATION_JSON).content("{\"newPassword\": \"Autre-Passw0rd-9\"}"))
-                .andExpect(status().isNoContent());
-        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM refresh_token WHERE user_id = ? AND revoked_at IS NULL", Long.class, id)).isZero();
-        mvc.perform(post("/api/auth/login").contentType(APPLICATION_JSON).content("{\"email\": \"prov.cas@cef.test\", \"password\": \"%s\"}".formatted(PASSWORD)))
-                .andExpect(status().isUnauthorized());
-        mvc.perform(post("/api/auth/login").contentType(APPLICATION_JSON).content("{\"email\": \"prov.cas@cef.test\", \"password\": \"Autre-Passw0rd-9\"}"))
+        // l'utilisateur a déjà choisi son propre mot de passe
+        jdbc.update("UPDATE app_user SET password_hash = ?, must_change_password = FALSE WHERE id = ?", "{noop}autre", id);
+        em.clear();
+        mvc.perform(post("/api/auth/login").contentType(APPLICATION_JSON).content("{\"email\": \"prov.cas@cef.test\", \"password\": \"autre\"}"))
                 .andExpect(status().isOk());
+        mvc.perform(put("/api/users/" + id + "/password").with(admin())).andExpect(status().isNoContent());
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM refresh_token WHERE user_id = ? AND revoked_at IS NULL", Long.class, id)).isZero();
+        mvc.perform(post("/api/auth/login").contentType(APPLICATION_JSON).content("{\"email\": \"prov.cas@cef.test\", \"password\": \"autre\"}"))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/auth/login").contentType(APPLICATION_JSON).content("{\"email\": \"prov.cas@cef.test\", \"password\": \"%s\"}".formatted(PASSWORD)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.passwordChangeRequired").value(true));
+    }
+
+    @Test
+    void anAdminCannotResetHisOwnPassword() throws Exception {
+        var me = realAdmin("boss.two");
+        mvc.perform(put("/api/users/" + userId("boss.two") + "/password").with(me))
+                .andExpect(status().isUnprocessableContent()).andExpect(jsonPath("$.code").value("user.self_reset"));
     }
 
     // ------------------------------------------------------------------ audit
@@ -229,8 +239,8 @@ class UserApiIT extends AbstractApiIT {
         create("prov.cas", "PROVINCIAL", "\"provinceId\": " + provinceId("0601")).andExpect(status().isCreated());
         long id = userId("prov.cas");
         mvc.perform(put("/api/users/" + id + "/enabled").with(admin()).contentType(APPLICATION_JSON).content("{\"enabled\": false}"));
-        mvc.perform(put("/api/users/" + id + "/password").with(admin()).contentType(APPLICATION_JSON).content("{\"newPassword\": \"Autre-Passw0rd-9\"}"));
+        mvc.perform(put("/api/users/" + id + "/password").with(admin()));
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM audit_log WHERE entity_type = 'APP_USER' AND entity_id = ?", Long.class, id)).isEqualTo(3L);
-        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM audit_log WHERE entity_type = 'APP_USER' AND (changes LIKE '%bcrypt%' OR changes LIKE '%Passw0rd%')", Long.class)).isZero();
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM audit_log WHERE entity_type = 'APP_USER' AND (changes LIKE '%bcrypt%' OR changes LIKE '%Vx7#%')", Long.class)).isZero();
     }
 }

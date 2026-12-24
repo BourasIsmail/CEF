@@ -27,6 +27,7 @@ public record CefProperties(Cors cors, Storage storage, Security security) {
     public record Security(String jwtSecret, Duration accessTokenTtl, Duration refreshTokenTtl,
                            boolean cookieSecure, String cookieSameSite,
                            int maxFailedAttempts, Duration lockDuration,
-                           String bootstrapAdminEmail, String bootstrapAdminPassword) {
+                           String bootstrapAdminEmail, String bootstrapAdminPassword,
+                           String defaultPassword, Duration passwordMaxAge) {
     }
 }

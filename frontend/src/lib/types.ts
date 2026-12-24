@@ -23,6 +23,7 @@ export interface Me {
   centerId?: number;
   enabled: boolean;
   locked: boolean;
+  passwordChangeRequired: boolean;
   preferredLocale: Locale;
   lastLoginAt?: string;
   createdAt: string;

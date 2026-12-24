@@ -21,7 +21,6 @@ public final class UserDtos {
      */
     public record CreateRequest(
             @NotBlank @Email @Size(max = 200) String email,
-            @NotBlank String password,
             @NotBlank @Size(max = 200) String fullName,
             @NotNull AppRole role,
             Long regionId,
@@ -41,15 +40,12 @@ public final class UserDtos {
     public record EnabledRequest(@NotNull Boolean enabled) {
     }
 
-    public record ResetPasswordRequest(@NotBlank String newPassword) {
-    }
-
     public record LocaleRequest(@NotNull @Pattern(regexp = "ar|fr") String preferredLocale) {
     }
 
     public record View(
             Long id, String email, String fullName, AppRole role,
             Long regionId, String regionNameAr, Long provinceId, String provinceNameAr, Long centerId,
-            boolean enabled, boolean locked, String preferredLocale, Instant lastLoginAt, Instant createdAt) {
+            boolean enabled, boolean locked, boolean passwordChangeRequired, String preferredLocale, Instant lastLoginAt, Instant createdAt) {
     }
 }

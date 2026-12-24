@@ -13,7 +13,7 @@ import ma.entraidenationale.cef.AbstractMysqlIT;
 /** Le compte initial n'est créé qu'à partir des variables d'environnement, une seule fois, sans mot de passe en clair. */
 @TestPropertySource(properties = {
         "cef.security.bootstrap-admin-email=boot.admin@cef.test",
-        "cef.security.bootstrap-admin-password=Bootstrap-Passw0rd-1"})
+        "cef.security.bootstrap-admin-password=Hq6%Tz3&Yn8@Cr"})
 class BootstrapAdminIT extends AbstractMysqlIT {
 
     @Autowired
@@ -29,6 +29,7 @@ class BootstrapAdminIT extends AbstractMysqlIT {
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM app_user WHERE email = 'boot.admin@cef.test' AND role = 'ADMIN' AND enabled", Long.class))
                 .isEqualTo(1L);
         String hash = jdbc.queryForObject("SELECT password_hash FROM app_user WHERE email = 'boot.admin@cef.test'", String.class);
-        assertThat(hash).startsWith("{bcrypt}").doesNotContain("Bootstrap-Passw0rd-1");
+        assertThat(hash).startsWith("{bcrypt}").doesNotContain("Hq6%Tz3&Yn8@Cr");
+        assertThat(jdbc.queryForObject("SELECT must_change_password FROM app_user WHERE email = 'boot.admin@cef.test'", Boolean.class)).isTrue();
     }
 }

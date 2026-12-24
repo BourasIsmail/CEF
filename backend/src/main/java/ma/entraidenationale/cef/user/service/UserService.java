@@ -20,6 +20,7 @@ import ma.entraidenationale.cef.common.BusinessRuleException;
 import ma.entraidenationale.cef.common.ConflictException;
 import ma.entraidenationale.cef.common.NotFoundException;
 import ma.entraidenationale.cef.common.PageResponse;
+import ma.entraidenationale.cef.config.CefProperties;
 import ma.entraidenationale.cef.organization.domain.ProvincialDirectorate;
 import ma.entraidenationale.cef.organization.domain.ProvincialDirectorateRepository;
 import ma.entraidenationale.cef.organization.domain.RegionalDirectorateRepository;
@@ -52,6 +53,7 @@ public class UserService {
     private final AuthService auth;
     private final AuditService audit;
     private final CurrentUser currentUser;
+    private final CefProperties properties;
 
     @Transactional(readOnly = true)
     public PageResponse<View> list(String search, AppRole role, Boolean enabled, Pageable pageable) {
@@ -81,10 +83,9 @@ public class UserService {
         if (users.existsByEmail(email)) {
             throw new ConflictException("user.email_exists", "Cette adresse e-mail est déjà utilisée");
         }
-        PasswordPolicy.check(req.password(), email);
         AppUser u = new AppUser();
         u.setUsername(email);
-        u.setPasswordHash(encoder.encode(req.password()));
+        applyDefaultPassword(u);
         applyProfile(u, req.fullName(), email, req.role(), req.regionId(), req.provinceId(), req.preferredLocale());
         u = users.saveAndFlush(u);
         audit.created(AUDIT_TYPE, u.getId(), AUDIT_TYPE, u.getId(), snapshot(u));
@@ -147,15 +148,35 @@ public class UserService {
 
     /** Réinitialisation par un administrateur : les sessions de l'utilisateur sont coupées et le verrouillage levé. */
     @Transactional
-    public void resetPassword(Long id, String newPassword) {
+    public void resetPassword(Long id) {
         AppUser u = require(id);
-        PasswordPolicy.check(newPassword, u.getEmail());
-        u.setPasswordHash(encoder.encode(newPassword));
+        if (isSelf(u)) {
+            throw new BusinessRuleException("user.self_reset", "Vous ne pouvez pas réinitialiser votre propre mot de passe : utilisez « Mon compte »");
+        }
+        applyDefaultPassword(u);
         u.setFailedLoginAttempts(0);
         u.setLockedUntil(null);
         users.saveAndFlush(u);
         audit.updated(AUDIT_TYPE, u.getId(), AUDIT_TYPE, u.getId(), Map.of(), Map.of("passwordResetAt", Instant.now().toString()));
         auth.revokeSessions(u.getId());
+    }
+
+    /** Mot de passe par défaut (APP_DEFAULT_PASSWORD) : l'utilisateur devra le changer à sa première connexion. */
+    private void applyDefaultPassword(AppUser u) {
+        String def = properties.security().defaultPassword();
+        if (def == null || def.isBlank()) {
+            throw new BusinessRuleException("user.default_password_missing",
+                    "Le mot de passe par défaut n'est pas configuré (variable APP_DEFAULT_PASSWORD)");
+        }
+        try {
+            PasswordPolicy.check(def);
+        } catch (BusinessRuleException e) {
+            throw new BusinessRuleException("user.default_password_invalid",
+                    "Le mot de passe par défaut (APP_DEFAULT_PASSWORD) ne respecte pas la politique de mot de passe");
+        }
+        u.setPasswordHash(encoder.encode(def));
+        u.setMustChangePassword(true);
+        u.setPasswordChangedAt(Instant.now());
     }
 
     /** Langue préférée de l'utilisateur connecté. */
@@ -217,7 +238,8 @@ public class UserService {
         String province = u.getProvinceId() == null ? null : provinces.findById(u.getProvinceId()).map(p -> p.getNameAr()).orElse(null);
         return new View(u.getId(), u.getEmail(), u.getFullName(), u.getRole(),
                 u.getRegionId(), region, u.getProvinceId(), province, u.getCenterId(),
-                u.isEnabled(), u.isLocked(Instant.now()), u.getPreferredLocale(), u.getLastLoginAt(), u.getCreatedAt());
+                u.isEnabled(), u.isLocked(Instant.now()),
+                u.passwordChangeRequired(Instant.now(), properties.security().passwordMaxAge()), u.getPreferredLocale(), u.getLastLoginAt(), u.getCreatedAt());
     }
 
     @Transactional(readOnly = true)

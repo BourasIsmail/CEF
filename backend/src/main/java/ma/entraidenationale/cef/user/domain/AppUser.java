@@ -72,6 +72,18 @@ public class AppUser extends TimestampedEntity {
     @Column(name = "locked_until")
     private Instant lockedUntil;
 
+    @Column(name = "must_change_password", nullable = false)
+    private boolean mustChangePassword;
+
+    @Column(name = "password_changed_at", nullable = false)
+    private Instant passwordChangedAt = Instant.now();
+
+    /** Changement imposé : compte créé / réinitialisé avec le mot de passe par défaut, ou mot de passe trop ancien. */
+    public boolean passwordChangeRequired(Instant now, java.time.Duration maxAge) {
+        return mustChangePassword
+                || (maxAge != null && passwordChangedAt != null && passwordChangedAt.plus(maxAge).isBefore(now));
+    }
+
     public boolean isLocked(Instant now) {
         return lockedUntil != null && lockedUntil.isAfter(now);
     }

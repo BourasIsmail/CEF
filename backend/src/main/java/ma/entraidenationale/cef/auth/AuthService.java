@@ -7,9 +7,11 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import ma.entraidenationale.cef.common.BusinessRuleException;
 import ma.entraidenationale.cef.common.NotFoundException;
 import ma.entraidenationale.cef.common.UnauthorizedException;
 import ma.entraidenationale.cef.config.CefProperties;
+import ma.entraidenationale.cef.organization.domain.ProvincialDirectorateRepository;
 import ma.entraidenationale.cef.security.AppUserPrincipal;
 import ma.entraidenationale.cef.user.domain.AppUser;
 import ma.entraidenationale.cef.user.domain.AppUserRepository;
@@ -39,10 +41,12 @@ public class AuthService {
     private final TokenService tokens;
     private final RefreshTokenStore refreshTokens;
     private final CefProperties.Security props;
+    private final ProvincialDirectorateRepository provinces;
     private final String dummyHash;
 
     AuthService(AppUserRepository users, PasswordEncoder encoder, TokenService tokens,
-                RefreshTokenStore refreshTokens, CefProperties properties) {
+                RefreshTokenStore refreshTokens, CefProperties properties, ProvincialDirectorateRepository provinces) {
+        this.provinces = provinces;
         this.users = users;
         this.encoder = encoder;
         this.tokens = tokens;
@@ -103,7 +107,7 @@ public class AuthService {
         RefreshTokenStore.Issued next = refreshTokens.issue(user.getId(), props.refreshTokenTtl(), now, ip, userAgent);
         refreshTokens.revoke(stored.id(), now, next.id());
         AppUserPrincipal principal = principalOf(user);
-        return new Session(principal, tokens.issueAccessToken(principal, now), next.rawToken());
+        return new Session(principal, tokens.issueAccessToken(principal, now, user.passwordChangeRequired(now, props.passwordMaxAge())), next.rawToken());
     }
 
     /** Déconnexion : révoque le jeton de rafraîchissement présenté (sans erreur s'il est inconnu). */
@@ -121,9 +125,14 @@ public class AuthService {
         if (!encoder.matches(currentPassword, user.getPasswordHash())) {
             throw new UnauthorizedException("auth.wrong_password", "Mot de passe actuel incorrect");
         }
-        PasswordPolicy.check(newPassword, user.getEmail());
-        user.setPasswordHash(encoder.encode(newPassword));
+        if (newPassword.equals(currentPassword) || newPassword.equals(props.defaultPassword())) {
+            throw new BusinessRuleException("password.reused", "Le nouveau mot de passe doit être différent de l'actuel et du mot de passe par défaut");
+        }
+        PasswordPolicy.check(newPassword, user.getEmail(), provinceNames(user));
         Instant now = Instant.now();
+        user.setPasswordHash(encoder.encode(newPassword));
+        user.setMustChangePassword(false);
+        user.setPasswordChangedAt(now);
         refreshTokens.revokeAllOf(userId, now);
         return newSession(user, now, ip, userAgent);
     }
@@ -142,7 +151,16 @@ public class AuthService {
     private Session newSession(AppUser user, Instant now, String ip, String userAgent) {
         AppUserPrincipal principal = principalOf(user);
         RefreshTokenStore.Issued refresh = refreshTokens.issue(user.getId(), props.refreshTokenTtl(), now, ip, userAgent);
-        return new Session(principal, tokens.issueAccessToken(principal, now), refresh.rawToken());
+        return new Session(principal, tokens.issueAccessToken(principal, now, user.passwordChangeRequired(now, props.passwordMaxAge())),
+                refresh.rawToken());
+    }
+
+    /** Noms (français et arabe) de la province du compte : interdits dans son mot de passe. */
+    private String[] provinceNames(AppUser user) {
+        if (user.getProvinceId() == null) {
+            return new String[0];
+        }
+        return provinces.findById(user.getProvinceId()).map(p -> new String[] {p.getNameFr(), p.getNameAr()}).orElse(new String[0]);
     }
 
     private static AppUserPrincipal principalOf(AppUser u) {

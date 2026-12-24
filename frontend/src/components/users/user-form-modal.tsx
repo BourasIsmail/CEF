@@ -16,7 +16,6 @@ import { useProvinces, useRegions } from "@/lib/queries";
 import type { Locale, Role, UserView } from "@/lib/types";
 
 interface FormValues {
-  password: string;
   fullName: string;
   email: string;
   role: Role;
@@ -27,16 +26,16 @@ interface FormValues {
 
 const OPEN_ROLES: Role[] = ["ADMIN", "REGIONAL", "PROVINCIAL"];
 
-const blank: FormValues = { password: "", fullName: "", email: "", role: "PROVINCIAL", regionId: "", provinceId: "", preferredLocale: "ar" };
+const blank: FormValues = { fullName: "", email: "", role: "PROVINCIAL", regionId: "", provinceId: "", preferredLocale: "ar" };
 
 function toForm(u: UserView): FormValues {
   return {
-    password: "", fullName: u.fullName, email: u.email, role: u.role,
+    fullName: u.fullName, email: u.email, role: u.role,
     regionId: u.regionId ? String(u.regionId) : "", provinceId: u.provinceId ? String(u.provinceId) : "", preferredLocale: u.preferredLocale,
   };
 }
 
-/** Création ou modification d'un compte ; le mot de passe ne se saisit qu'à la création. */
+/** Création ou modification d'un compte ; le mot de passe initial est le mot de passe par défaut du serveur. */
 export function UserFormModal({ user, onClose }: { user: UserView | "new" | null; onClose: () => void }) {
   const { t } = useI18n();
   return (
@@ -58,7 +57,6 @@ function UserForm({ user, onClose }: { user: UserView | "new"; onClose: () => vo
 
   const role = useWatch({ control, name: "role" });
   const regionId = useWatch({ control, name: "regionId" });
-  const password = useWatch({ control, name: "password" });
   const regions = useRegions();
   const provinces = useProvinces(regionId ? Number(regionId) : undefined);
 
@@ -70,7 +68,7 @@ function UserForm({ user, onClose }: { user: UserView | "new"; onClose: () => vo
       };
       const common = { fullName: v.fullName, email: v.email.trim(), role: v.role, preferredLocale: v.preferredLocale, ...scope };
       return isNew
-        ? api<UserView>("/users", { method: "POST", body: { ...common, password: v.password } })
+        ? api<UserView>("/users", { method: "POST", body: common })
         : api<UserView>(`/users/${(user as UserView).id}`, { method: "PUT", body: common });
     },
     onSuccess: () => {
@@ -122,12 +120,7 @@ function UserForm({ user, onClose }: { user: UserView | "new"; onClose: () => vo
           </div>
         )}
 
-        {isNew && (
-          <Field label={t("users.field.password")} hint={t("account.password.hint")} required error={errors.password?.message}>
-            <PasswordInput strength={password} invalid={!!errors.password}
-              {...register("password", { required: t("common.required"), minLength: { value: 8, message: t("err.password.weak") } })} />
-          </Field>
-        )}
+        {isNew && <p className="rounded-lg bg-brand-50 px-3 py-2 text-sm text-muted">{t("users.defaultPassword.hint")}</p>}
         <Field label={t("users.field.locale")}>
           <Select {...register("preferredLocale")}>
             <option value="ar">{t("lang.ar")}</option>

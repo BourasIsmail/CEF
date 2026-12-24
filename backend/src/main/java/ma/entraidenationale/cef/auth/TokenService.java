@@ -56,6 +56,11 @@ public class TokenService {
     }
 
     public String issueAccessToken(AppUserPrincipal user, Instant issuedAt) {
+        return issueAccessToken(user, issuedAt, false);
+    }
+
+    /** {@code passwordChangeRequired} : le jeton ne sert alors qu'à changer le mot de passe (voir JwtCookieFilter). */
+    public String issueAccessToken(AppUserPrincipal user, Instant issuedAt, boolean passwordChangeRequired) {
         JwtClaimsSet.Builder claims = JwtClaimsSet.builder()
                 .issuer(ISSUER)
                 .subject(user.username())
@@ -63,6 +68,9 @@ public class TokenService {
                 .expiresAt(issuedAt.plus(props.accessTokenTtl()))
                 .claim("uid", user.id())
                 .claim("role", user.role().name());
+        if (passwordChangeRequired) {
+            claims.claim("pcr", true);
+        }
         if (user.regionId() != null) {
             claims.claim("region", user.regionId());
         }
@@ -75,13 +83,22 @@ public class TokenService {
         return encoder.encode(JwtEncoderParameters.from(JwsHeader.with(MacAlgorithm.HS256).build(), claims.build())).getTokenValue();
     }
 
+    /** Principal et drapeau « changement de mot de passe imposé » décrits par le jeton. */
+    public record Parsed(AppUserPrincipal principal, boolean passwordChangeRequired) {
+    }
+
     /** Principal décrit par le jeton, ou vide si le jeton est invalide, falsifié ou expiré. */
     public Optional<AppUserPrincipal> parse(String token) {
+        return parseToken(token).map(Parsed::principal);
+    }
+
+    public Optional<Parsed> parseToken(String token) {
         try {
             Jwt jwt = decoder.decode(token);
-            return Optional.of(new AppUserPrincipal(
+            AppUserPrincipal principal = new AppUserPrincipal(
                     number(jwt, "uid"), jwt.getSubject(), AppRole.valueOf(jwt.getClaimAsString("role")),
-                    number(jwt, "region"), number(jwt, "province"), number(jwt, "center")));
+                    number(jwt, "region"), number(jwt, "province"), number(jwt, "center"));
+            return Optional.of(new Parsed(principal, Boolean.TRUE.equals(jwt.getClaim("pcr"))));
         } catch (JwtException | IllegalArgumentException | NullPointerException e) {
             return Optional.empty();
         }

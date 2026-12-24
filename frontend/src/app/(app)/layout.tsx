@@ -8,7 +8,7 @@ import { useAuth } from "@/lib/auth";
 
 /** Garde d'accès : sans session valide, retour à la connexion en mémorisant la page demandée. */
 export default function ProtectedLayout({ children }: { children: ReactNode }) {
-  const { status } = useAuth();
+  const { status, user } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
 
@@ -18,6 +18,12 @@ export default function ProtectedLayout({ children }: { children: ReactNode }) {
     }
   }, [status, router, pathname]);
 
-  if (status !== "authenticated") return <Spinner />;
+  // Mot de passe à changer (première connexion, réinitialisation ou renouvellement) : seule la page du compte reste accessible.
+  const mustChange = status === "authenticated" && !!user?.passwordChangeRequired && pathname !== "/account";
+  useEffect(() => {
+    if (mustChange) router.replace("/account");
+  }, [mustChange, router]);
+
+  if (status !== "authenticated" || mustChange) return <Spinner />;
   return <AppShell>{children}</AppShell>;
 }

@@ -12,12 +12,13 @@ export function applyServerErrors<T extends FieldValues>(e: unknown, setError: U
   return false;
 }
 
-/** Robustesse indicative d'un mot de passe (0 à 4) ; la règle qui fait foi est celle du serveur. */
+/** Règle de composition (le serveur vérifie aussi les mots courants, suites, e-mail et province). */
+export function passwordComplies(p: string): boolean {
+  return p.length >= 12 && p.length <= 72 && /[a-z]/.test(p) && /[A-Z]/.test(p) && /\d/.test(p) && /[^A-Za-z0-9]/.test(p);
+}
+
+/** Robustesse indicative d'un mot de passe (0 à 4) : longueur, casse, chiffre, caractère spécial. */
 export function passwordStrength(p: string): number {
-  let score = 0;
-  if (p.length >= 8) score++;
-  if (/[A-Za-z]/.test(p) && /\d/.test(p)) score++;
-  if (/[^A-Za-z0-9]/.test(p)) score++;
-  if (p.length >= 12) score++;
-  return p.length === 0 ? 0 : score;
+  if (p.length === 0) return 0;
+  return [p.length >= 12, /[a-z]/.test(p) && /[A-Z]/.test(p), /\d/.test(p), /[^A-Za-z0-9]/.test(p)].filter(Boolean).length;
 }
